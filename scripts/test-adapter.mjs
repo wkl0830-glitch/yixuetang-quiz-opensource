@@ -40,6 +40,11 @@ assert.equal(executed[0].sql, "SELECT * FROM quiz_users WHERE username=$1");
 const allRes = await pgDb.prepare("SELECT * FROM quiz_users WHERE role=?").bind("學生").all();
 assert.equal(allRes.results.length, 1);
 
+const insRes = await pgDb.prepare("INSERT INTO quiz_live_sessions (class_name, quiz_name) VALUES (?,?)").bind("501", undefined).run();
+assert.equal(insRes.meta.last_row_id, 42);
+assert.match(executed[2].sql, /RETURNING \*/);
+assert.equal(executed[2].args[1], null);
+
 const batchRes = await pgDb.batch([
   pgDb.prepare("DELETE FROM quiz_sessions WHERE expires_at < ?").bind("2026-01-01"),
   pgDb.prepare("INSERT INTO quiz_sessions (token, username, expires_at) VALUES (?,?,?)").bind("t1", "50101", "2026-12-31"),

@@ -48,24 +48,28 @@ export function createPostgresAdapter(sqlClient) {
 
   function makePrepared(rawSql, boundArgs = []) {
     const pgSql = convertPlaceholdersToPg(rawSql);
+    const safeArgs = boundArgs.map((v) => (v === undefined ? null : v));
     return {
       _pgSql: pgSql,
-      _args: boundArgs,
+      _args: safeArgs,
       bind(...args) {
         return makePrepared(rawSql, args);
       },
       async first(colName) {
-        const rows = await sqlClient.unsafe(pgSql, boundArgs);
+        const rows = await sqlClient.unsafe(pgSql, safeArgs);
         const row = rows?.[0] ?? null;
         if (!row) return null;
         return colName ? row[colName] : row;
       },
       async all() {
-        const rows = await sqlClient.unsafe(pgSql, boundArgs);
+        const rows = await sqlClient.unsafe(pgSql, safeArgs);
         return { results: Array.from(rows || []), success: true };
       },
       async run() {
-        const res = await sqlClient.unsafe(pgSql, boundArgs);
+        const runSql = /^\s*INSERT\s+INTO\b/i.test(pgSql) && !/\bRETURNING\b/i.test(pgSql)
+          ? `${pgSql.replace(/;\s*$/, "")} RETURNING *`
+          : pgSql;
+        const res = await sqlClient.unsafe(runSql, safeArgs);
         return {
           success: true,
           meta: {

@@ -67,11 +67,18 @@
     <header id="brand-header" class="w-full mb-6">
       <div class="card !p-4 md:!p-5 flex items-center justify-center md:justify-start gap-4">
         <div id="logo-placeholder" class="logo-placeholder flex-shrink-0 w-16 h-16 md:w-20 md:h-20 flex items-center justify-center overflow-hidden">
-          <img
-            src="/images/logo.jpg"
-            alt="益學堂 LOGO"
-            class="w-full h-full object-contain"
-          >
+          <svg viewBox="0 0 80 80" class="w-full h-full drop-shadow-sm" role="img" aria-label="益學堂徽章">
+            <defs>
+              <linearGradient id="yxtBadgeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#f59e0b"/>
+                <stop offset="100%" stop-color="#d97706"/>
+              </linearGradient>
+            </defs>
+            <circle cx="40" cy="40" r="36" fill="url(#yxtBadgeGrad)" stroke="#fef3c7" stroke-width="3"/>
+            <path d="M22 27 C22 24, 26 22, 40 26 C54 22, 58 24, 58 27 L58 51 C58 53, 54 51, 40 55 C26 51, 22 53, 22 51 Z" fill="#ffffff"/>
+            <path d="M40 26 L40 55" stroke="#d97706" stroke-width="2.5" stroke-linecap="round"/>
+            <path d="M40 12 L42.8 17.6 L49 18.5 L44.5 22.9 L45.6 29 L40 26.1 L34.4 29 L35.5 22.9 L31 18.5 L37.2 17.6 Z" fill="#fef08a" stroke="#b45309" stroke-width="1.2"/>
+          </svg>
         </div>
         <div>
           <div class="text-2xl md:text-3xl font-bold text-gray-800">益學堂題庫系統</div>
@@ -645,13 +652,13 @@
       wrap.className = 'flex flex-wrap items-center gap-1.5 sm:gap-2';
       var clsBtn = document.createElement('a');
       clsBtn.id = 'yx-student-cls-btn';
-      clsBtn.href = '/quiz/classroom';
+      clsBtn.href = 'classroom.html';
       clsBtn.className = 'btn';
       clsBtn.style.cssText = 'background:#0284c7;color:#fff;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;padding:6px 10px;font-size:0.85rem;';
       clsBtn.textContent = '📢 課堂評量';
       var wbBtn = document.createElement('a');
       wbBtn.id = 'yx-wrong-book-btn';
-      wbBtn.href = '/quiz/wrong-book';
+      wbBtn.href = 'wrong-book.html';
       wbBtn.className = 'btn';
       wbBtn.style.cssText = 'background:#dc2626;color:#fff;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;padding:6px 10px;font-size:0.85rem;';
       wbBtn.textContent = '📕 錯題本';
@@ -669,13 +676,13 @@
       twrap.className = 'flex flex-wrap items-center gap-1.5 sm:gap-2';
       var tclsBtn = document.createElement('a');
       tclsBtn.id = 'yx-teacher-cls-btn';
-      tclsBtn.href = '/quiz/classroom';
+      tclsBtn.href = 'classroom.html';
       tclsBtn.className = 'btn';
       tclsBtn.style.cssText = 'background:#0284c7;color:#fff;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;padding:6px 10px;font-size:0.85rem;';
       tclsBtn.textContent = '📢 課堂評量／講解';
       var twbBtn = document.createElement('a');
       twbBtn.id = 'yx-teacher-wb-btn';
-      twbBtn.href = '/quiz/wrong-book';
+      twbBtn.href = 'wrong-book.html';
       twbBtn.className = 'btn';
       twbBtn.style.cssText = 'background:#7c3aed;color:#fff;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;padding:6px 10px;font-size:0.85rem;';
       twbBtn.textContent = '📊 錯題診斷後台';
@@ -924,7 +931,7 @@
         b.id = 'yx-live-exam-banner';
         b.style.cssText = 'background:linear-gradient(135deg,#dc2626,#ea580c);color:#fff;padding:16px 20px;border-radius:14px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;box-shadow:0 4px 12px rgba(220,38,38,0.25);';
         b.innerHTML = '<div><div style="font-size:1.15rem;font-weight:800;">📢 課堂評量進行中：' + j.result.title + '</div><div style="font-size:0.9rem;opacity:0.95;">考卷：' + j.result.quizName + '（共 ' + j.result.questionCount + ' 題）</div></div>'
-          + '<a href="/quiz/classroom" style="background:#fff;color:#b91c1c;padding:10px 20px;border-radius:10px;font-weight:800;text-decoration:none;">🚀 立即進入作答</a>';
+          + '<a href="classroom.html" style="background:#fff;color:#b91c1c;padding:10px 20px;border-radius:10px;font-weight:800;text-decoration:none;">🚀 立即進入作答</a>';
         var header = stuView.querySelector('header');
         if (header && header.nextSibling) stuView.insertBefore(b, header.nextSibling);
         else stuView.prepend(b);
@@ -1876,6 +1883,27 @@
             }).resetPassword(username, np);
     };
 
+    function parseRawCsvRows(text) {
+        if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+        const rows = [];
+        let row = [], field = '', inQ = false;
+        for (let i = 0; i < text.length; i++) {
+            const c = text[i];
+            if (inQ) {
+                if (c === '"') { if (text[i+1] === '"') { field += '"'; i++; } else inQ = false; }
+                else field += c;
+            } else {
+                if (c === '"') inQ = true;
+                else if (c === ',') { row.push(field); field = ''; }
+                else if (c === '\n') { row.push(field); rows.push(row); row = []; field = ''; }
+                else if (c === '\r') { /* skip */ }
+                else field += c;
+            }
+        }
+        if (field !== '' || row.length > 0) { row.push(field); rows.push(row); }
+        return rows.filter(r => r.some(cell => String(cell).trim() !== ''));
+    }
+
     document.getElementById('import-users-btn')?.addEventListener('click', () => {
         const fileEl = document.getElementById('import-users-file');
         const file = fileEl?.files?.[0];
@@ -1884,7 +1912,7 @@
         const reader = new FileReader();
         reader.onload = async () => {
             try {
-                const rows = parseImportCSV(String(reader.result || ''));
+                const rows = parseRawCsvRows(String(reader.result || ''));
                 const users = [];
                 for (let i = 0; i < rows.length; i++) {
                     const r = rows[i].map(x => String(x || '').trim());

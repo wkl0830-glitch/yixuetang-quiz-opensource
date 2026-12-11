@@ -242,7 +242,7 @@ const FNS = {
   },
 
   async getQuestions(db, [quizName, count], me) {
-    const rows = (await db.prepare('SELECT question, opt1, opt2, opt3, opt4, answer, article FROM quiz_questions WHERE quiz_name=? ORDER BY rowid').bind(quizName).all()).results || [];
+    const rows = (await db.prepare('SELECT question, opt1, opt2, opt3, opt4, answer, article FROM quiz_questions WHERE quiz_name=? ORDER BY id').bind(quizName).all()).results || [];
     const all = rows.map((r) => ({
       question: r.question,
       answer: r.answer,
@@ -1164,7 +1164,7 @@ const FNS = {
     const qn = String(quizName || '').trim();
     if (!qn) throw new Error('請選擇試卷');
     const rows = (await db.prepare(
-      'SELECT question, opt1, opt2, opt3, opt4, answer, article FROM quiz_questions WHERE quiz_name=? ORDER BY rowid ASC'
+      'SELECT question, opt1, opt2, opt3, opt4, answer, article FROM quiz_questions WHERE quiz_name=? ORDER BY id ASC'
     ).bind(qn).all()).results || [];
     const cfg = await db.prepare('SELECT status, grade, target_group FROM quiz_configs WHERE quiz_name=?').bind(qn).first();
     return {
@@ -1228,7 +1228,7 @@ const FNS = {
     if (!FNS.canTeacherAccessClass(me, sess.class_name)) throw new Error('無權檢視其他班級場次');
 
     const students = (await db.prepare(
-      "SELECT name FROM quiz_users WHERE role='學生' AND class_name=? ORDER BY rowid ASC"
+      "SELECT name FROM quiz_users WHERE role='學生' AND class_name=? ORDER BY username ASC"
     ).bind(sess.class_name).all()).results || [];
     const subs = (await db.prepare(
       'SELECT student_name, score, total, answers_json, submitted_at FROM quiz_live_submissions WHERE session_id=? ORDER BY submitted_at ASC'
@@ -1301,7 +1301,7 @@ const FNS = {
     if (!cls || !qn) throw new Error('請選擇班級與考卷');
 
     const students = (await db.prepare(
-      "SELECT name FROM quiz_users WHERE role='學生' AND class_name=? ORDER BY rowid ASC"
+      "SELECT name FROM quiz_users WHERE role='學生' AND class_name=? ORDER BY username ASC"
     ).bind(cls).all()).results || [];
     if (students.length === 0) throw new Error('該班級尚無學生名單');
 
@@ -1668,7 +1668,7 @@ const FNS = {
 
     await db.prepare(
       "INSERT INTO quiz_wrong_book (student_name, quiz_name, question, wrong_count, consecutive_correct, status, last_wrong_at, last_correct_date, cleared_at) VALUES (?,?,?,1,0,'active',?,'','') " +
-      "ON CONFLICT(student_name, quiz_name, question) DO UPDATE SET wrong_count=wrong_count+1, consecutive_correct=0, status='active', last_wrong_at=excluded.last_wrong_at, last_correct_date='', cleared_at=''"
+      "ON CONFLICT(student_name, quiz_name, question) DO UPDATE SET wrong_count=quiz_wrong_book.wrong_count+1, consecutive_correct=0, status='active', last_wrong_at=excluded.last_wrong_at, last_correct_date='', cleared_at=''"
     ).bind(me.name, quizName, qText, nowTw).run();
 
     const ocrCtx = JSON.stringify({ type: 'ocr', subject: subj, question: qText, options: [o1, o2, o3, o4].filter(Boolean), answer: ans, note: String(item?.note || '') });
@@ -1825,7 +1825,7 @@ async function syncWrongBookOnSave(db, studentName, quizName, qs, nowTw, fromLiv
     if (!qText) continue;
     if (!qq.isCorrect) {
       await db.prepare(
-        "INSERT INTO quiz_wrong_book (student_name, quiz_name, question, wrong_count, consecutive_correct, status, last_wrong_at, last_correct_date, cleared_at, from_live) VALUES (?,?,?,1,0,'active',?,'','',?) ON CONFLICT(student_name, quiz_name, question) DO UPDATE SET wrong_count=wrong_count+1, consecutive_correct=0, status='active', last_wrong_at=excluded.last_wrong_at, last_correct_date='', cleared_at='', from_live=CASE WHEN excluded.from_live=1 THEN 1 ELSE quiz_wrong_book.from_live END"
+        "INSERT INTO quiz_wrong_book (student_name, quiz_name, question, wrong_count, consecutive_correct, status, last_wrong_at, last_correct_date, cleared_at, from_live) VALUES (?,?,?,1,0,'active',?,'','',?) ON CONFLICT(student_name, quiz_name, question) DO UPDATE SET wrong_count=quiz_wrong_book.wrong_count+1, consecutive_correct=0, status='active', last_wrong_at=excluded.last_wrong_at, last_correct_date='', cleared_at='', from_live=CASE WHEN excluded.from_live=1 THEN 1 ELSE quiz_wrong_book.from_live END"
       ).bind(studentName, baseQuiz, qText, nowTw, liveFlag).run();
     } else if (isWrongPractice) {
       const cur = await db.prepare(

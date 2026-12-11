@@ -172,7 +172,7 @@
     <h1>📕 益學堂｜錯題本與消滅特訓</h1>
     <div class="actions">
       <span id="user-badge" style="font-size:0.9rem;opacity:0.95;">載入中...</span>
-      <a href="/quiz/" class="btn btn-light">⬅ 返回題庫系統</a>
+      <a href="./" class="btn btn-light">⬅ 返回題庫系統</a>
     </div>
   </div>
 
@@ -341,7 +341,7 @@
     </div>
   </div>
 
-  <script src="/quiz/ai-tutor.js"></script>
+  <script src="ai-tutor.js"></script>
   <script>
     let currentUser = null;
     let bookData = null;
@@ -365,7 +365,7 @@
       if (!j || !j.ok) {
         if (j && j.error === 'auth') {
           alert('請先登入題庫系統！');
-          location.href = '/quiz/';
+          location.href = './';
           return null;
         }
         throw new Error((j && (j.message || j.error)) || '系統錯誤');
@@ -376,7 +376,7 @@
     async function init() {
       try {
         if (!getToken()) {
-          location.href = '/quiz/';
+          location.href = './';
           return;
         }
         currentUser = await api('getMe');
