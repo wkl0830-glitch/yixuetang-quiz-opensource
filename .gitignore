@@ -1,0 +1,10 @@
+node_modules/
+.wrangler/
+.netlify/
+.dev.vars
+.env
+wrangler.toml
+netlify.toml
+public/config.js
+*.local
+.DS_Store

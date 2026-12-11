@@ -1,0 +1,1221 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>益學堂｜課堂評量與大螢幕講解</title>
+  <style>
+    :root {
+      --bg: #f3f6fb;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --danger: #dc2626;
+      --success: #16a34a;
+      --warn: #d97706;
+      --border: #e5e7eb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+      font-size: 17px;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+    .topbar {
+      background: linear-gradient(135deg, #0f172a, #1e40af);
+      color: #fff;
+      padding: 14px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .topbar h1 { margin: 0; font-size: 1.25rem; }
+    .container { max-width: 1080px; margin: 20px auto; padding: 0 16px 60px; }
+    .panel {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 20px;
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+      margin-bottom: 18px;
+    }
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 9px 16px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
+    .btn-light { background: rgba(255,255,255,0.18); color: #fff; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .stat-card {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .stat-card .label { font-size: 0.85rem; color: var(--muted); }
+    .stat-card .val { font-size: 1.7rem; font-weight: 800; margin-top: 2px; }
+    .form-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; }
+    select, input[type="text"], input[type="date"] {
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      background: #fff;
+    }
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+    .badge-red { background: #fee2e2; color: #b91c1c; }
+    .badge-amber { background: #fef3c7; color: #b45309; }
+    .badge-green { background: #dcfce7; color: #15803d; }
+    .badge-blue { background: #dbeafe; color: #1d4ed8; }
+    .q-card {
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      margin-bottom: 14px;
+      background: #fff;
+    }
+    .q-card.high-error { border-color: #fca5a5; background: #fffafa; }
+    .q-title { font-size: 1.38rem; font-weight: 700; margin: 10px 0 14px; line-height: 1.55; }
+    .opt-bar-row { margin-bottom: 10px; }
+    .opt-bar-label { display: flex; justify-content: space-between; font-size: 1.12rem; margin-bottom: 4px; }
+    .opt-bar-track { background: #e5e7eb; border-radius: 8px; height: 18px; overflow: hidden; }
+    .opt-bar-fill { height: 100%; border-radius: 8px; transition: width 0.3s; }
+    .fill-correct { background: #16a34a; }
+    .fill-wrong { background: #ef4444; }
+    .fill-neutral { background: #9ca3af; }
+    .stu-names { font-size: 0.92rem; color: var(--muted); margin-top: 3px; }
+    .opt-btn {
+      display: block;
+      width: 100%;
+      text-align: left;
+      padding: 14px 18px;
+      margin: 10px 0;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      background: #fff;
+      font-size: 1.15rem;
+      line-height: 1.5;
+      cursor: pointer;
+    }
+    .opt-btn.selected { border-color: var(--primary); background: #dbeafe; font-weight: 700; }
+    .q-article {
+      background: #fffbeb;
+      border-left: 4px solid #f59e0b;
+      padding: 14px 16px;
+      border-radius: 8px;
+      margin-bottom: 14px;
+      white-space: pre-wrap;
+      font-size: 1.05rem;
+      line-height: 1.7;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+    th, td { padding: 10px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: #f8fafc; font-weight: 700; }
+    .hidden { display: none !important; }
+    math { font-size: 1.25em; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <h1>📢 益學堂｜課堂評量與大螢幕講解</h1>
+    <div style="display:flex;gap:10px;align-items:center;">
+      <span id="user-badge" style="font-size:0.9rem;">載入中...</span>
+      <a href="/quiz/" class="btn btn-light">⬅ 返回題庫系統</a>
+    </div>
+  </div>
+
+  <div class="container">
+    <div id="loading-panel" class="panel">正在載入課堂評量資料...</div>
+
+    <!-- 學生端作答區（大廳列表 ⇄ 單場作答 / 明細檢視） -->
+    <div id="student-view" class="hidden">
+      <div id="stu-lobby">
+        <div id="stu-active-box" class="panel hidden" style="background:linear-gradient(135deg,#eff6ff,#dbeafe);border:1.5px solid #93c5fd;">
+          <h2 style="margin:0 0 10px;color:#1e40af;">📢 進行中的課堂評量</h2>
+          <div id="stu-active-card"></div>
+        </div>
+
+        <div id="stu-makeup-box" class="panel hidden" style="background:#fffbeb;border:1.5px solid #fcd34d;">
+          <h2 style="margin:0 0 10px;color:#b45309;">📝 待補考的課堂評量</h2>
+          <div id="stu-makeup-list"></div>
+        </div>
+
+        <div id="stu-empty" class="panel hidden" style="text-align:center;padding:28px;">
+          <h3 style="margin-top:0;">目前沒有進行中的課堂評量</h3>
+          <p style="color:var(--muted);margin-bottom:0;">等老師開啟課堂評量後，重新整理本頁即可開始作答！</p>
+        </div>
+
+        <div id="stu-history" class="panel hidden">
+          <h2 style="margin:0 0 12px;">📜 之前的課堂評量明細</h2>
+          <div id="stu-history-list"></div>
+        </div>
+      </div>
+
+      <div id="stu-exam" class="panel hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
+          <div>
+            <h2 id="stu-exam-title" style="margin:0;">課堂評量</h2>
+            <div id="stu-exam-meta" style="font-size:0.88rem;color:var(--muted);"></div>
+          </div>
+          <span id="stu-progress" class="badge badge-blue">0 / 0</span>
+        </div>
+        <div id="stu-questions-area"></div>
+        <div style="margin-top:20px;text-align:center;">
+          <button id="stu-submit-btn" class="btn btn-primary" style="padding:12px 32px;font-size:1.05rem;" onclick="submitStudentExam()">✅ 確認交卷</button>
+        </div>
+      </div>
+
+      <div id="stu-result" class="panel hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+          <h2 style="margin:0;">🎉 課堂評量明細</h2>
+          <button class="btn btn-outline" onclick="backToStudentLobby()">⬅ 返回課堂評量列表</button>
+        </div>
+        <div id="stu-result-summary" style="font-size:1.2rem;font-weight:800;margin-bottom:14px;"></div>
+        <div id="stu-result-details"></div>
+        <div style="margin-top:16px;display:flex;flex-wrap:wrap;gap:10px;">
+          <button class="btn btn-outline" onclick="backToStudentLobby()">⬅ 返回課堂評量列表</button>
+          <a href="/quiz/" class="btn btn-primary">返回題庫系統首頁</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- 教師端監考與講解區 -->
+    <div id="teacher-view" class="hidden">
+      <div id="tc-setup-section">
+        <div class="grid-2">
+          <div class="panel">
+            <h2 style="margin-top:0;">🚀 發起課堂評量（全班同步）</h2>
+            <div style="font-size:0.88rem;color:var(--muted);">選定考卷後，全班學生登入題庫首頁即可直接進入作答，題目一致方便講解。</div>
+            <div class="form-row">
+              <select id="start-quiz-select" style="flex:1;min-width:200px;"></select>
+              <select id="start-count-select">
+                <option value="all">全部題目</option>
+                <option value="10">隨機 10 題</option>
+                <option value="15">隨機 15 題</option>
+                <option value="20">隨機 20 題</option>
+              </select>
+              <button type="button" class="btn btn-outline" onclick="previewSelectedQuiz('start-quiz-select')">👁️ 預覽題目</button>
+            </div>
+            <div class="form-row">
+              <select id="start-answer-mode-select" style="flex:1;min-width:180px;">
+                <option value="immediate">⚡ 交卷後立即顯示答案</option>
+                <option value="after_end">🔒 停止測驗後才顯示答案</option>
+              </select>
+              <input id="start-title-input" type="text" placeholder="場次標題（選填，預設為考卷名稱）" style="flex:1;min-width:180px;" />
+              <select id="tc-class-select" class="hidden" style="width:110px;" onchange="loadTeacherHome()"></select>
+              <input id="tc-class-input" type="text" placeholder="班級(如 605)" class="hidden" style="width:110px;" />
+              <button class="btn btn-primary" onclick="startExam()">📢 開始課堂評量</button>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h2 style="margin-top:0;">📊 事後分析講解（免開場次）</h2>
+            <div style="font-size:0.88rem;color:var(--muted);">若忘了開課堂評量，可直接撈取學生一般練習/測驗紀錄進行逐題講解！</div>
+            <div class="form-row">
+              <select id="ana-quiz-select" style="flex:1;min-width:200px;"></select>
+              <button type="button" class="btn btn-outline" onclick="previewSelectedQuiz('ana-quiz-select')">👁️ 預覽題目</button>
+            </div>
+            <div class="form-row">
+              <input id="ana-date-input" type="date" />
+              <label style="font-size:0.88rem;display:flex;align-items:center;gap:4px;">
+                <input type="checkbox" id="ana-all-dates" /> 不限日期（取每人最新一次）
+              </label>
+              <button class="btn btn-success" onclick="analyzeAttempts()">🔍 立即分析講解</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <h2 style="margin:0;">📋 課堂評量場次紀錄</h2>
+            <button class="btn btn-outline" onclick="loadTeacherHome()">🔄 重新整理</button>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>場次名稱</th>
+                <th>考卷</th>
+                <th>題數</th>
+                <th>交卷人數</th>
+                <th>狀態</th>
+                <th>建立時間</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="tc-sessions-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 大螢幕講解與監考面板 -->
+      <div id="tc-analysis-section" class="hidden">
+        <div class="panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+            <div>
+              <h2 id="ana-title" style="margin:0;">講解分析</h2>
+              <div id="ana-subtitle" style="font-size:0.88rem;color:var(--muted);"></div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button id="ana-refresh-btn" class="btn btn-outline" onclick="refreshAnalysis()">🔄 刷新作答進度</button>
+              <button id="ana-export-btn" class="btn btn-success" onclick="exportCurrentAnalysisExcel()">📥 匯出 Excel</button>
+              <button id="ana-end-btn" class="btn btn-danger hidden" onclick="endCurrentExam()">⏹ 結束收卷</button>
+              <button class="btn btn-primary" onclick="backToSetup()">⬅ 返回場次列表</button>
+            </div>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="label">已交卷 / 全班人數</div>
+              <div class="val" id="ana-sub-count" style="color:var(--primary);">0 / 0</div>
+            </div>
+            <div class="stat-card" id="ana-avg-card">
+              <div class="label">全班平均分數</div>
+              <div class="val" id="ana-avg-score" style="color:var(--success);">0 分</div>
+            </div>
+          </div>
+
+          <div id="ana-controls-bar" style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;padding:10px 14px;background:#f8fafc;border-radius:10px;border:1px solid var(--border);">
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:600;">
+              <input type="checkbox" id="toggle-names" onchange="renderAnalysisQuestions()" />
+              👁️ 顯示學生姓名（投影給全班看時建議保持關閉）
+            </label>
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:600;">
+              <input type="checkbox" id="toggle-only-wrong" onchange="renderAnalysisQuestions()" />
+              🎯 只顯示有錯的題目（依錯誤率由高到低）
+            </label>
+          </div>
+        </div>
+
+        <!-- 進行中：學生即時作答進度卡片牆 -->
+        <div id="ana-progress-panel" class="panel hidden">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+            <h3 style="margin:0;">📡 學生即時作答進度卡片</h3>
+            <span style="font-size:0.84rem;color:var(--muted);">🟢 已交卷 ｜ 🔵 作答中 ｜ ⚪ 未開始</span>
+          </div>
+          <div id="ana-progress-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:10px;"></div>
+        </div>
+
+        <!-- 點擊卡片後展開的單題講解區 -->
+        <div id="ana-question-detail" class="hidden"></div>
+
+        <!-- 各題錯誤率卡片牆 -->
+        <div id="ana-cards-panel" class="panel hidden">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+            <h3 style="margin:0;">🃏 各題錯誤率卡片牆（點擊任一題檢視題目與選項分布）</h3>
+            <span style="font-size:0.84rem;color:var(--muted);">依錯誤率由高到低排列</span>
+          </div>
+          <div id="ana-cards-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;"></div>
+        </div>
+
+        <!-- 點擊學生卡片後展開的個人答題明細 -->
+        <div id="ana-student-detail" class="hidden"></div>
+
+        <!-- 學生答題正確率卡片牆 -->
+        <div id="ana-students-panel" class="panel hidden">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+            <h3 style="margin:0;">👩‍🎓 學生答題正確率卡片牆（點擊任一位學生檢視答題情形）</h3>
+            <span style="font-size:0.84rem;color:var(--muted);">🟢 ≥80% ｜ 🟡 60–79% ｜ 🔴 &lt;60% ｜ ⚪ 未交卷</span>
+          </div>
+          <div id="ana-students-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:10px;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/quiz/ai-tutor.js"></script>
+  <script>
+    let currentUser = null;
+    let activeExam = null;
+    let stuAnswers = {};
+    let currentAnalysis = null;
+    let currentSessionId = null;
+    let pollTimer = null;
+
+    function getToken() {
+      try { return localStorage.getItem('yx_token') || ''; } catch (e) { return ''; }
+    }
+
+    async function api(fn, args) {
+      const res = await fetch('/api/quiz', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fn, args: args || [], token: getToken() })
+      });
+      const j = await res.json();
+      if (!j || !j.ok) {
+        if (j && j.error === 'auth') {
+          alert('請先登入題庫系統！');
+          location.href = '/quiz/';
+          return null;
+        }
+        throw new Error((j && (j.message || j.error)) || '系統錯誤');
+      }
+      return j.result;
+    }
+
+    async function init() {
+      try {
+        if (!getToken()) { location.href = '/quiz/'; return; }
+        currentUser = await api('getMe');
+        if (!currentUser) return;
+
+        document.getElementById('loading-panel').classList.add('hidden');
+        document.getElementById('user-badge').textContent = `${currentUser.className || ''} ${currentUser.name}（${currentUser.role}）`;
+
+        if (currentUser.role === '老師' || currentUser.role === '學年代表') {
+          document.getElementById('teacher-view').classList.remove('hidden');
+          const today = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+          document.getElementById('ana-date-input').value = today;
+          const isMultiClass = currentUser.role === '學年代表' || (currentUser.role === '老師' && String(currentUser.diffGroup || '').includes('科任'));
+          if (isMultiClass) {
+            const clsSel = document.getElementById('tc-class-select');
+            if (clsSel) clsSel.classList.remove('hidden');
+          }
+          await loadTeacherHome();
+        } else {
+          document.getElementById('student-view').classList.remove('hidden');
+          await loadStudentExam();
+        }
+      } catch (err) {
+        document.getElementById('loading-panel').textContent = '載入失敗：' + err.message;
+      }
+    }
+
+    let stuHistory = [];
+    let stuMakeups = [];
+
+    async function loadStudentExam() {
+      const [exam, hist, makeups] = await Promise.all([
+        api('getActiveLiveExam'),
+        api('getStudentLiveExamHistory'),
+        api('getStudentMakeupExams'),
+      ]);
+      activeExam = exam;
+      stuHistory = hist || [];
+      stuMakeups = makeups || [];
+      renderStudentLobby();
+    }
+
+    function renderStudentLobby() {
+      document.getElementById('stu-exam').classList.add('hidden');
+      document.getElementById('stu-result').classList.add('hidden');
+      document.getElementById('stu-lobby').classList.remove('hidden');
+
+      const actBox = document.getElementById('stu-active-box');
+      const actCard = document.getElementById('stu-active-card');
+      const emptyBox = document.getElementById('stu-empty');
+
+      if (activeExam) {
+        emptyBox.classList.add('hidden');
+        actBox.classList.remove('hidden');
+        actCard.innerHTML = `
+          <div class="q-card" style="padding:14px 16px;margin-bottom:0;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+            <div>
+              <strong style="font-size:1.1rem;">${activeExam.title}</strong>
+              <div style="font-size:0.88rem;color:var(--muted);">考卷：${activeExam.quizName} ｜ 共 ${activeExam.questionCount} 題</div>
+            </div>
+            ${activeExam.alreadySubmitted
+              ? `<button class="btn btn-outline" onclick="openActiveSubmitted()">${activeExam.submission.revealAnswer === false ? '🔒 已交卷（等待公布）' : `📄 已交卷（${activeExam.submission.score} 分）檢視明細`}</button>`
+              : `<button class="btn btn-primary" onclick="startActiveExam()">🚀 立即進入作答</button>`}
+          </div>
+        `;
+      } else {
+        actBox.classList.add('hidden');
+        if (stuMakeups.length === 0) emptyBox.classList.remove('hidden');
+        else emptyBox.classList.add('hidden');
+      }
+
+      renderStudentMakeups();
+      renderStudentHistory();
+    }
+
+    function startActiveExam() {
+      if (!activeExam || activeExam.alreadySubmitted) return;
+      stuAnswers = {};
+      document.getElementById('stu-lobby').classList.add('hidden');
+      document.getElementById('stu-result').classList.add('hidden');
+      document.getElementById('stu-exam').classList.remove('hidden');
+      document.getElementById('stu-exam-title').textContent = activeExam.title;
+      document.getElementById('stu-exam-meta').textContent = `考卷：${activeExam.quizName} ｜ 共 ${activeExam.questionCount} 題`;
+      renderStudentQuestions();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openActiveSubmitted() {
+      if (!activeExam || !activeExam.submission) return;
+      renderStudentDetails(
+        activeExam.title,
+        activeExam.submission.score,
+        activeExam.submission.total,
+        activeExam.submission.details,
+        activeExam.submission.revealAnswer
+      );
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function backToStudentLobby() {
+      renderStudentLobby();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderStudentHistory() {
+      const box = document.getElementById('stu-history');
+      if (!stuHistory || stuHistory.length === 0) {
+        box.classList.add('hidden');
+        return;
+      }
+      box.classList.remove('hidden');
+      document.getElementById('stu-history-list').innerHTML = stuHistory.map((h, idx) => `
+        <div class="q-card" style="padding:12px 16px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <div>
+            <strong>${h.title}</strong>
+            <div style="font-size:0.86rem;color:var(--muted);">
+              交卷時間：${h.submittedAt} ｜ ${h.revealAnswer === false ? '<span class="badge badge-amber">🔒 待老師結束測驗後公布</span>' : `得分：<strong>${h.score} 分</strong>`}
+            </div>
+          </div>
+          <button class="btn btn-outline" onclick="viewHistoryExam(${idx})">${h.revealAnswer === false ? '🔒 等待公布中' : '📄 檢視考卷明細'}</button>
+        </div>
+      `).join('');
+    }
+
+    function viewHistoryExam(idx) {
+      const h = stuHistory[idx];
+      if (!h) return;
+      renderStudentDetails(h.title, h.score, h.total, h.details, h.revealAnswer);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderStudentMakeups() {
+      const box = document.getElementById('stu-makeup-box');
+      const listEl = document.getElementById('stu-makeup-list');
+      if (!stuMakeups || stuMakeups.length === 0) {
+        box.classList.add('hidden');
+        return;
+      }
+      box.classList.remove('hidden');
+      listEl.innerHTML = stuMakeups.map((m) => `
+        <div class="q-card" style="padding:12px 16px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <div>
+            <strong>${m.title}</strong>
+            <div style="font-size:0.84rem;color:var(--muted);">考卷：${m.quizName} ｜ 共 ${m.questionCount} 題 ｜ 建立時間：${m.createdAt}</div>
+          </div>
+          <button class="btn btn-primary" onclick="startMakeupExam(${m.id})">🚀 立即補考</button>
+        </div>
+      `).join('');
+    }
+
+    async function startMakeupExam(sid) {
+      const exam = await api('getMakeupLiveExam', [sid]);
+      if (!exam) return;
+      activeExam = exam;
+      stuAnswers = {};
+      document.getElementById('stu-lobby').classList.add('hidden');
+      document.getElementById('stu-result').classList.add('hidden');
+      document.getElementById('stu-exam').classList.remove('hidden');
+      document.getElementById('stu-exam-title').textContent = `📝 [補考] ${activeExam.title}`;
+      document.getElementById('stu-exam-meta').textContent = `考卷：${activeExam.quizName} ｜ 共 ${activeExam.questionCount} 題`;
+      renderStudentQuestions();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderStudentDetails(title, score, total, details, revealAnswer) {
+      document.getElementById('stu-lobby').classList.add('hidden');
+      document.getElementById('stu-exam').classList.add('hidden');
+      document.getElementById('stu-result').classList.remove('hidden');
+      if (revealAnswer === false) {
+        document.getElementById('stu-result-summary').innerHTML =
+          `《${title}》已順利交卷！（共 ${total} 題）`;
+        document.getElementById('stu-result-details').innerHTML = `
+          <div class="q-card" style="background:#fffbeb;border-color:#fcd34d;text-align:center;padding:24px;">
+            <div style="font-size:1.15rem;font-weight:800;color:#b45309;margin-bottom:8px;">🔒 老師設定為「停止測驗後才顯示成績與答案」</div>
+            <div style="font-size:0.95rem;color:var(--muted);margin-bottom:14px;">請安靜等待全班同學完成作答，老師按「結束收卷」後，點擊下方按鈕即可查看成績與逐題解答！</div>
+            <button class="btn btn-primary" onclick="location.reload()">🔄 檢查老師是否已公布答案</button>
+          </div>
+        `;
+        return;
+      }
+      const okCnt = (details || []).filter((d) => d.isCorrect).length;
+      document.getElementById('stu-result-summary').innerHTML =
+        `《${title}》得分：<span style="color:var(--primary);font-size:1.5rem;">${score} 分</span>（答對 ${okCnt} / ${total} 題）`;
+      document.getElementById('stu-result-details').innerHTML = (details || []).map((d, i) => {
+        const optsHtml = Array.isArray(d.options) && d.options.length > 0
+          ? `<div style="margin:8px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:6px;">
+              ${d.options.map((opt) => {
+                const isAns = opt === d.correctAnswer;
+                const isPicked = opt === d.userAnswer;
+                let bg = '#fff', bd = '#e5e7eb', tag = '';
+                if (isAns) { bg = '#dcfce7'; bd = '#16a34a'; tag = ' ✅'; }
+                else if (isPicked && !d.isCorrect) { bg = '#fee2e2'; bd = '#dc2626'; tag = ' ❌(你的選擇)'; }
+                return `<div style="padding:6px 10px;border-radius:8px;border:1.5px solid ${bd};background:${bg};font-size:0.9rem;">${opt}${tag}</div>`;
+              }).join('')}
+            </div>`
+          : '';
+        return `
+          <div class="q-card" style="padding:12px 16px;border-color:${d.isCorrect ? '#86efac' : '#fca5a5'};">
+            ${d.article ? `<details style="margin-bottom:8px;"><summary style="cursor:pointer;color:var(--primary);font-size:0.86rem;font-weight:600;">📖 展開閱讀文本</summary><div class="q-article" style="margin-top:6px;">${d.article}</div></details>` : ''}
+            <div style="font-weight:700;">${i + 1}. ${d.question}</div>
+            ${optsHtml}
+            <div style="font-size:0.9rem;margin-top:4px;">
+              你的答案：<strong style="color:${d.isCorrect ? 'var(--success)' : 'var(--danger)'};">${d.userAnswer}</strong>
+              ${d.isCorrect ? ' ✅' : ` ｜ 正確答案：<strong style="color:var(--success);">${d.correctAnswer}</strong>`}
+            </div>
+            ${!d.isCorrect ? AiTutor.buttonsHtml({ quizName: activeExam?.quizName || title, question: d.question, userAnswer: d.userAnswer, correctAnswer: d.correctAnswer, article: d.article || '' }) : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderStudentQuestions() {
+      const qs = activeExam.questions || [];
+      const answeredCount = Object.keys(stuAnswers).length;
+      document.getElementById('stu-progress').textContent = `已作答 ${answeredCount} / ${qs.length}`;
+
+      document.getElementById('stu-questions-area').innerHTML = qs.map((q, idx) => `
+        <div class="q-card" id="stu-q-${idx}">
+          ${q.article ? `<div class="q-article">${q.article}</div>` : ''}
+          <div style="font-weight:700;font-size:1.25rem;line-height:1.55;margin-bottom:12px;">${idx + 1}. ${q.question}</div>
+          <div>
+            ${q.options.map((opt, oi) => `
+              <button class="opt-btn ${stuAnswers[idx] === opt ? 'selected' : ''}" onclick="pickStuOpt(${idx}, ${oi})">
+                ${opt}
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function pickStuOpt(qIdx, optIdx) {
+      const qs = activeExam.questions || [];
+      stuAnswers[qIdx] = qs[qIdx].options[optIdx];
+      const card = document.getElementById('stu-q-' + qIdx);
+      if (card) {
+        card.querySelectorAll('.opt-btn').forEach((btn, i) => {
+          btn.classList.toggle('selected', i === optIdx);
+        });
+      }
+      const ansCnt = Object.keys(stuAnswers).length;
+      document.getElementById('stu-progress').textContent = `已作答 ${ansCnt} / ${qs.length}`;
+      api('reportLiveProgress', [activeExam.id, ansCnt, qs.length]).catch(() => {});
+      setTimeout(() => {
+        const nextCard = document.getElementById('stu-q-' + (qIdx + 1));
+        if (nextCard) {
+          nextCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } else {
+          const subBtn = document.getElementById('stu-submit-btn');
+          if (subBtn) subBtn.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }, 180);
+    }
+
+    async function submitStudentExam() {
+      const qs = activeExam.questions || [];
+      for (let i = 0; i < qs.length; i++) {
+        if (stuAnswers[i] == null) {
+          alert(`第 ${i + 1} 題還沒作答喔！`);
+          return;
+        }
+      }
+      const payload = qs.map((q, i) => ({ question: q.question, userAnswer: stuAnswers[i] }));
+      const res = await api('submitLiveExam', [activeExam.id, payload]);
+      if (!res) return;
+
+      renderStudentDetails(activeExam.title, res.score, res.total, res.details, res.revealAnswer);
+      const [hist, makeups] = await Promise.all([
+        api('getStudentLiveExamHistory'),
+        api('getStudentMakeupExams'),
+      ]);
+      stuHistory = hist || [];
+      stuMakeups = makeups || [];
+    }
+
+    function getTargetClass() {
+      const sel = document.getElementById('tc-class-select');
+      if (sel && !sel.classList.contains('hidden') && sel.value) return sel.value.trim();
+      const inp = document.getElementById('tc-class-input');
+      return inp && !inp.classList.contains('hidden') ? inp.value.trim() : '';
+    }
+
+    async function loadTeacherHome() {
+      const data = await api('listLiveExams', [getTargetClass()]);
+      if (!data) return;
+
+      const clsSel = document.getElementById('tc-class-select');
+      if (clsSel && !clsSel.classList.contains('hidden') && Array.isArray(data.availableClasses) && data.availableClasses.length > 0) {
+        const cur = getTargetClass() || data.className || data.availableClasses[0];
+        clsSel.innerHTML = data.availableClasses.map((c) => `<option value="${c}" ${c === cur ? 'selected' : ''}>${c} 班</option>`).join('');
+      }
+
+      const optHtml = data.quizzes.map((q) => `<option value="${q.quizName}">${q.quizName}（${q.count} 題）</option>`).join('');
+      document.getElementById('start-quiz-select').innerHTML = optHtml;
+      document.getElementById('ana-quiz-select').innerHTML = optHtml;
+
+      document.getElementById('tc-sessions-tbody').innerHTML = data.sessions.length === 0
+        ? '<tr><td colspan="7" style="text-align:center;color:var(--muted);">尚無課堂評量紀錄</td></tr>'
+        : data.sessions.map((s) => `
+          <tr>
+            <td><strong>${s.title}</strong></td>
+            <td>${s.quiz_name}</td>
+            <td>${s.question_count} 題</td>
+            <td>${s.submittedCount} 人</td>
+            <td><span class="badge ${s.status === 'active' ? 'badge-green' : 'badge-blue'}">${s.status === 'active' ? '進行中' : '已結束'}</span></td>
+            <td style="font-size:0.84rem;color:var(--muted);">${s.created_at}</td>
+            <td style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn btn-primary" style="padding:5px 10px;font-size:0.85rem;" onclick="openSessionAnalysis(${s.id})">📊 監考／講解</button>
+              <button class="btn btn-success" style="padding:5px 10px;font-size:0.85rem;" onclick="exportSessionExcel(${s.id})">📥 匯出</button>
+              ${s.status === 'active'
+                ? `<button class="btn btn-danger" style="padding:5px 10px;font-size:0.85rem;" onclick="endExamById(${s.id})">⏹ 結束</button>`
+                : `<button class="btn ${s.allow_makeup ? 'btn-success' : 'btn-outline'}" style="padding:5px 10px;font-size:0.85rem;${s.allow_makeup ? '' : 'color:#b45309;border-color:#fcd34d;'}" onclick="toggleMakeup(${s.id})">${s.allow_makeup ? '✅ 補考中(關閉)' : '📝 開放補考'}</button>`}
+              <button class="btn btn-outline" style="padding:5px 10px;font-size:0.85rem;color:var(--danger);border-color:#fca5a5;" onclick="deleteExamById(${s.id})">🗑️ 刪除</button>
+            </td>
+          </tr>
+        `).join('');
+    }
+
+    async function startExam() {
+      const qn = document.getElementById('start-quiz-select').value;
+      const cnt = document.getElementById('start-count-select').value;
+      const title = document.getElementById('start-title-input').value.trim();
+      const ansMode = document.getElementById('start-answer-mode-select').value;
+      if (!qn) { alert('請先選擇考卷'); return; }
+      const res = await api('startLiveExam', [qn, cnt, title, getTargetClass(), ansMode]);
+      if (!res) return;
+      await openSessionAnalysis(res.sessionId);
+    }
+
+    async function endExamById(sid) {
+      await api('endLiveExam', [sid]);
+      await loadTeacherHome();
+    }
+
+    async function toggleMakeup(sid) {
+      await api('toggleLiveExamMakeup', [sid]);
+      await loadTeacherHome();
+    }
+
+    async function deleteExamById(sid) {
+      if (!confirm('確定要刪除這筆課堂評量場次紀錄嗎？（該場次的學生作答明細也會一併刪除，已同步進答題記錄/錯題本的資料不受影響）')) return;
+      await api('deleteLiveExam', [sid]);
+      await loadTeacherHome();
+    }
+
+    function loadSheetJs() {
+      if (window.XLSX) return Promise.resolve(window.XLSX);
+      return new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+        s.onload = () => resolve(window.XLSX);
+        s.onerror = () => reject(new Error('SheetJS load failed'));
+        document.head.appendChild(s);
+      });
+    }
+
+    async function exportSessionExcel(sid) {
+      const data = await api('getLiveExamAnalysis', [sid]);
+      if (data) await downloadAnalysisExcel(data);
+    }
+
+    async function exportCurrentAnalysisExcel() {
+      if (!currentAnalysis) return;
+      await downloadAnalysisExcel(currentAnalysis);
+    }
+
+    async function downloadAnalysisExcel(data) {
+      const title = (data.session?.title || '課堂評量紀錄').replace(/[\\/:*?"<>|]/g, '_');
+      const subMap = new Map((data.submittedStudents || []).map((s) => [s.name, s]));
+      const roster = Array.isArray(data.rosterOrder) && data.rosterOrder.length > 0
+        ? data.rosterOrder
+        : [
+            ...(data.submittedStudents || []).map((s) => s.name),
+            ...(data.missingStudents || []),
+          ];
+      const seen = new Set();
+      const orderedNames = [];
+      for (const name of roster) {
+        if (!seen.has(name)) { seen.add(name); orderedNames.push(name); }
+      }
+      for (const s of (data.submittedStudents || [])) {
+        if (!seen.has(s.name)) { seen.add(s.name); orderedNames.push(s.name); }
+      }
+      const stuRows = orderedNames.map((name) => {
+        const s = subMap.get(name);
+        return s
+          ? { '學生姓名': name, '狀態': '已交卷', '分數': s.score, '交卷時間': s.submittedAt || '' }
+          : { '學生姓名': name, '狀態': '未交卷', '分數': '', '交卷時間': '' };
+      });
+      const qRows = (data.questionAnalysis || []).map((q) => ({
+        '原題號': q.index,
+        '題目': q.question.replace(/<[^>]+>/g, ''),
+        '正確答案': q.answer.replace(/<[^>]+>/g, ''),
+        '作答人數': q.answered,
+        '答錯人數': q.wrongCount,
+        '錯誤率(%)': q.wrongRate,
+        '選項分布': (q.optionStats || []).map((o) => `${o.option.replace(/<[^>]+>/g, '')}: ${o.count}人(${o.pct}%)`).join(' | '),
+        '答錯學生': (q.wrongStudents || []).join('、'),
+      }));
+
+      try {
+        const XLSX = await loadSheetJs();
+        const wb = XLSX.utils.book_new();
+        const ws1 = XLSX.utils.json_to_sheet(stuRows.length ? stuRows : [{ '訊息': '尚無學生名單' }]);
+        const ws2 = XLSX.utils.json_to_sheet(qRows.length ? qRows : [{ '訊息': '尚無題目分析' }]);
+        XLSX.utils.book_append_sheet(wb, ws1, '學生成績明細');
+        XLSX.utils.book_append_sheet(wb, ws2, '逐題錯誤分析');
+        XLSX.writeFile(wb, `${title}.xlsx`);
+      } catch {
+        // 若無法載入 SheetJS，降級為 UTF-8 BOM CSV
+        const escCsv = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+        const lines = [
+          ['學生姓名', '狀態', '分數', '交卷時間'].map(escCsv).join(','),
+          ...stuRows.map((r) => [r['學生姓名'], r['狀態'], r['分數'], r['交卷時間']].map(escCsv).join(',')),
+        ];
+        const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `${title}.csv`;
+        a.click();
+      }
+    }
+
+    async function openSessionAnalysis(sid) {
+      currentSessionId = sid;
+      const data = await api('getLiveExamAnalysis', [sid]);
+      if (!data) return;
+      showAnalysisView(data);
+      if (data.session.status === 'active') {
+        clearInterval(pollTimer);
+        pollTimer = setInterval(refreshAnalysis, 5000);
+      }
+    }
+
+    async function analyzeAttempts() {
+      currentSessionId = null;
+      clearInterval(pollTimer);
+      const qn = document.getElementById('ana-quiz-select').value;
+      const allDates = document.getElementById('ana-all-dates').checked;
+      const d = allDates ? 'all' : document.getElementById('ana-date-input').value;
+      if (!qn) return;
+      const data = await api('getAttemptExamAnalysis', [qn, d, getTargetClass()]);
+      if (!data) return;
+      showAnalysisView(data);
+    }
+
+    async function refreshAnalysis() {
+      if (currentSessionId) {
+        const data = await api('getLiveExamAnalysis', [currentSessionId]);
+        if (data) showAnalysisView(data);
+      } else {
+        await analyzeAttempts();
+      }
+    }
+
+    async function endCurrentExam() {
+      if (!currentSessionId) return;
+      await api('endLiveExam', [currentSessionId]);
+      clearInterval(pollTimer);
+      await refreshAnalysis();
+    }
+
+    function backToSetup() {
+      clearInterval(pollTimer);
+      currentSessionId = null;
+      document.getElementById('tc-analysis-section').classList.add('hidden');
+      document.getElementById('tc-setup-section').classList.remove('hidden');
+      loadTeacherHome();
+    }
+
+    let selectedCardIdx = null;
+
+    function showAnalysisView(data) {
+      currentAnalysis = data;
+      document.getElementById('tc-setup-section').classList.add('hidden');
+      document.getElementById('tc-analysis-section').classList.remove('hidden');
+
+      document.getElementById('ana-title').textContent = `📊 ${data.session.title}`;
+      document.getElementById('ana-subtitle').textContent = `班級：${data.session.className} ｜ 考卷：${data.session.quizName} ｜ 狀態：${data.session.status === 'active' ? '進行中（每 5 秒自動更新）' : '已結束'}`;
+      document.getElementById('ana-sub-count').textContent = `${data.submittedCount} / ${data.totalStudents} 人`;
+      document.getElementById('ana-avg-score').textContent = `${data.avgScore} 分`;
+
+      const isActive = data.mode === 'live' && data.session.status === 'active';
+      const endBtn = document.getElementById('ana-end-btn');
+      const exportBtn = document.getElementById('ana-export-btn');
+      const avgCard = document.getElementById('ana-avg-card');
+      const ctrlBar = document.getElementById('ana-controls-bar');
+      if (isActive) {
+        endBtn.classList.remove('hidden');
+        exportBtn.classList.add('hidden');
+        avgCard.classList.add('hidden');
+        ctrlBar.classList.add('hidden');
+      } else {
+        endBtn.classList.add('hidden');
+        exportBtn.classList.remove('hidden');
+        avgCard.classList.remove('hidden');
+        ctrlBar.classList.remove('hidden');
+      }
+
+      renderProgressCards(data);
+      renderStudentAccuracyCards(data);
+      renderAnalysisQuestions();
+    }
+
+    function renderProgressCards(data) {
+      const panel = document.getElementById('ana-progress-panel');
+      const grid = document.getElementById('ana-progress-grid');
+      const isActive = data.mode === 'live' && data.session.status === 'active';
+      if (!isActive || !Array.isArray(data.studentProgress)) {
+        panel.classList.add('hidden');
+        return;
+      }
+      panel.classList.remove('hidden');
+      grid.innerHTML = data.studentProgress.map((s) => {
+        let bg = '#f8fafc', bd = '#e5e7eb', barColor = '#9ca3af', statusTxt = '⏳ 未開始';
+        if (s.submitted) {
+          bg = '#f0fdf4'; bd = '#86efac'; barColor = '#16a34a'; statusTxt = '✅ 已交卷';
+        } else if (s.answeredCount > 0) {
+          bg = '#eff6ff'; bd = '#93c5fd'; barColor = '#2563eb'; statusTxt = `✏️ ${s.answeredCount}/${s.totalCount} 題`;
+        }
+        return `
+          <div style="border:1.5px solid ${bd};background:${bg};border-radius:12px;padding:10px 12px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <strong style="font-size:0.95rem;">${s.name}</strong>
+              <span style="font-weight:800;font-size:0.95rem;color:${barColor};">${s.pct}%</span>
+            </div>
+            <div style="background:#e5e7eb;height:8px;border-radius:999px;overflow:hidden;margin-bottom:5px;">
+              <div style="width:${s.pct}%;height:100%;background:${barColor};transition:width 0.3s;"></div>
+            </div>
+            <div style="font-size:0.78rem;color:var(--muted);">${statusTxt}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    let selectedStudentName = null;
+    let studentWrongOnly = false;
+
+    function renderStudentAccuracyCards(data) {
+      const panel = document.getElementById('ana-students-panel');
+      const grid = document.getElementById('ana-students-grid');
+      const detailBox = document.getElementById('ana-student-detail');
+      const isActive = data.mode === 'live' && data.session.status === 'active';
+      if (isActive) {
+        panel.classList.add('hidden');
+        detailBox.classList.add('hidden');
+        return;
+      }
+      panel.classList.remove('hidden');
+      const subMap = new Map((data.submittedStudents || []).map((s) => [s.name, s]));
+      const roster = Array.isArray(data.rosterOrder) && data.rosterOrder.length > 0
+        ? data.rosterOrder
+        : [...(data.submittedStudents || []).map((s) => s.name), ...(data.missingStudents || [])];
+      const seen = new Set();
+      const ordered = [];
+      for (const n of roster) { if (!seen.has(n)) { seen.add(n); ordered.push(n); } }
+      for (const s of (data.submittedStudents || [])) { if (!seen.has(s.name)) { seen.add(s.name); ordered.push(s.name); } }
+
+      grid.innerHTML = ordered.map((name) => {
+        const s = subMap.get(name);
+        if (!s) {
+          return `
+            <div style="border:1.5px solid #e5e7eb;background:#f8fafc;border-radius:12px;padding:10px 12px;opacity:0.78;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <strong style="font-size:0.95rem;">${name}</strong>
+                <span style="font-weight:700;font-size:0.85rem;color:#9ca3af;">未交卷</span>
+              </div>
+              <div style="background:#e5e7eb;height:7px;border-radius:999px;margin-bottom:5px;"></div>
+              <div style="font-size:0.78rem;color:var(--muted);">⏳ 尚未作答</div>
+            </div>
+          `;
+        }
+        const pct = Number(s.score ?? 0);
+        const tot = s.totalCount || (Array.isArray(s.details) ? s.details.length : 0);
+        const ok = s.correctCount ?? (Array.isArray(s.details) ? s.details.filter((d) => d.isCorrect).length : 0);
+        const color = pct >= 80 ? '#16a34a' : (pct >= 60 ? '#d97706' : '#dc2626');
+        const bg = pct >= 80 ? '#f0fdf4' : (pct >= 60 ? '#fffbeb' : '#fef2f2');
+        const bd = pct >= 80 ? '#86efac' : (pct >= 60 ? '#fcd34d' : '#fca5a5');
+        const isSel = selectedStudentName === name;
+        const safeName = name.replace(/'/g, "\\'");
+        return `
+          <button type="button" onclick="openStudentDetail('${safeName}')" style="text-align:left;cursor:pointer;border:${isSel ? '2.5px solid #2563eb' : `1.5px solid ${bd}`};background:${bg};border-radius:12px;padding:10px 12px;transition:transform 0.1s;box-shadow:${isSel ? '0 0 0 3px rgba(37,99,235,0.18)' : 'none'};">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <strong style="font-size:0.95rem;color:#111827;">${name}</strong>
+              <span style="font-weight:800;font-size:1rem;color:${color};">${pct}%</span>
+            </div>
+            <div style="background:#e5e7eb;height:7px;border-radius:999px;overflow:hidden;margin-bottom:5px;">
+              <div style="width:${pct}%;height:100%;background:${color};"></div>
+            </div>
+            <div style="font-size:0.78rem;color:#4b5563;">答對 ${ok} / ${tot} 題</div>
+          </button>
+        `;
+      }).join('');
+
+      if (selectedStudentName && subMap.has(selectedStudentName)) {
+        renderStudentDetailBox(subMap.get(selectedStudentName));
+      } else {
+        detailBox.classList.add('hidden');
+      }
+    }
+
+    function openStudentDetail(name) {
+      selectedStudentName = name;
+      renderStudentAccuracyCards(currentAnalysis);
+      const box = document.getElementById('ana-student-detail');
+      if (box) box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function closeStudentDetail() {
+      selectedStudentName = null;
+      document.getElementById('ana-student-detail').classList.add('hidden');
+      renderStudentAccuracyCards(currentAnalysis);
+    }
+
+    function toggleStudentWrongOnly(checked) {
+      studentWrongOnly = !!checked;
+      renderStudentAccuracyCards(currentAnalysis);
+    }
+
+    function renderStudentDetailBox(stu) {
+      const box = document.getElementById('ana-student-detail');
+      const details = Array.isArray(stu.details) ? stu.details : [];
+      const ok = stu.correctCount ?? details.filter((d) => d.isCorrect).length;
+      const tot = stu.totalCount || details.length;
+      const list = details.map((d, i) => ({ ...d, no: i + 1 })).filter((d) => !studentWrongOnly || !d.isCorrect);
+
+      box.classList.remove('hidden');
+      box.innerHTML = `
+        <div class="panel" style="border:2px solid #2563eb;background:#f8fafc;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+            <div>
+              <h3 style="margin:0;">🧑‍🎓 ${stu.name} 的答題情形</h3>
+              <div style="font-size:0.88rem;color:var(--muted);margin-top:3px;">
+                正確率：<strong>${stu.score}%</strong>（答對 ${ok} / ${tot} 題）${stu.submittedAt ? ` ｜ 交卷時間：${stu.submittedAt}` : ''}
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <label style="font-size:0.86rem;font-weight:600;display:flex;align-items:center;gap:4px;cursor:pointer;">
+                <input type="checkbox" ${studentWrongOnly ? 'checked' : ''} onchange="toggleStudentWrongOnly(this.checked)" /> 只看答錯題目
+              </label>
+              <button type="button" class="btn btn-outline" style="padding:5px 10px;font-size:0.85rem;" onclick="closeStudentDetail()">✖ 收合</button>
+            </div>
+          </div>
+          ${list.length === 0
+            ? '<div style="text-align:center;color:var(--success);font-weight:700;padding:14px;">🎉 此條件下沒有答錯的題目！</div>'
+            : list.map((d) => `
+              <div style="background:#fff;border:1px solid ${d.isCorrect ? '#bbf7d0' : '#fecaca'};border-radius:10px;padding:10px 12px;margin-bottom:8px;">
+                <div style="font-weight:700;margin-bottom:4px;color:#111827;">
+                  <span class="badge ${d.isCorrect ? 'badge-green' : 'badge-red'}" style="margin-right:6px;">${d.isCorrect ? '✅' : '❌'} 第 ${d.no} 題</span>
+                  ${d.question}
+                </div>
+                <div style="font-size:0.88rem;color:#374151;">
+                  學生作答：<strong style="color:${d.isCorrect ? '#16a34a' : '#dc2626'};">${d.userAnswer ?? '未作答'}</strong>
+                  ${!d.isCorrect ? ` ｜ 正確答案：<strong style="color:#16a34a;">${d.correctAnswer ?? ''}</strong>` : ''}
+                </div>
+              </div>
+            `).join('')}
+        </div>
+      `;
+    }
+
+    function getFilteredAnalysisList() {
+      const onlyWrong = document.getElementById('toggle-only-wrong')?.checked;
+      let list = currentAnalysis?.questionAnalysis || [];
+      if (onlyWrong) list = list.filter((q) => q.wrongCount > 0);
+      return list;
+    }
+
+    function renderAnalysisQuestions() {
+      if (!currentAnalysis) return;
+      const isActive = currentAnalysis.mode === 'live' && currentAnalysis.session.status === 'active';
+      const cardsPanel = document.getElementById('ana-cards-panel');
+      const detailBox = document.getElementById('ana-question-detail');
+
+      if (isActive) {
+        cardsPanel.classList.add('hidden');
+        detailBox.classList.add('hidden');
+        return;
+      }
+
+      cardsPanel.classList.remove('hidden');
+      const list = getFilteredAnalysisList();
+      const grid = document.getElementById('ana-cards-grid');
+
+      if (list.length === 0) {
+        grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:var(--muted);padding:20px;">尚無作答資料或全部題目皆全對！</div>';
+        detailBox.classList.add('hidden');
+        return;
+      }
+
+      grid.innerHTML = list.map((q, idx) => {
+        const isSel = selectedCardIdx === idx;
+        let bg = '#f0fdf4', bd = '#86efac', rateColor = '#15803d';
+        if (q.wrongRate >= 50) { bg = '#fef2f2'; bd = '#fca5a5'; rateColor = '#dc2626'; }
+        else if (q.wrongRate >= 20) { bg = '#fffbeb'; bd = '#fcd34d'; rateColor = '#d97706'; }
+        else if (q.wrongRate > 0) { bg = '#eff6ff'; bd = '#93c5fd'; rateColor = '#2563eb'; }
+        return `
+          <div onclick="openAnalysisCard(${idx})" style="cursor:pointer;border:${isSel ? '2.5px solid #1d4ed8' : `1.5px solid ${bd}`};background:${bg};border-radius:14px;padding:14px;text-align:center;transition:transform 0.12s;box-shadow:${isSel ? '0 0 0 3px rgba(37,99,235,0.2)' : '0 2px 4px rgba(0,0,0,0.03)'};">
+            <div style="font-size:0.84rem;font-weight:700;color:#374151;">原第 ${q.index} 題</div>
+            <div style="font-size:1.85rem;font-weight:900;color:${rateColor};margin:4px 0;">${q.wrongRate}%</div>
+            <div style="font-size:0.8rem;color:var(--muted);">錯 ${q.wrongCount} / ${q.answered} 人</div>
+          </div>
+        `;
+      }).join('');
+
+      if (selectedCardIdx != null && list[selectedCardIdx]) {
+        renderSelectedQuestionDetail(list, selectedCardIdx);
+      } else {
+        detailBox.classList.add('hidden');
+      }
+    }
+
+    function openAnalysisCard(idx) {
+      selectedCardIdx = idx;
+      renderAnalysisQuestions();
+      document.getElementById('ana-question-detail')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function closeAnalysisCard() {
+      selectedCardIdx = null;
+      document.getElementById('ana-question-detail')?.classList.add('hidden');
+      renderAnalysisQuestions();
+    }
+
+    function renderSelectedQuestionDetail(list, idx) {
+      const q = list[idx];
+      const showNames = document.getElementById('toggle-names')?.checked;
+      const box = document.getElementById('ana-question-detail');
+      if (!q || !box) return;
+      box.classList.remove('hidden');
+      const badgeCls = q.wrongRate >= 50 ? 'badge-red' : (q.wrongRate > 0 ? 'badge-amber' : 'badge-green');
+      box.innerHTML = `
+        <div class="q-card ${q.wrongRate >= 50 ? 'high-error' : ''}" style="border-width:2px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+            <div style="display:flex;gap:8px;align-items:center;">
+              <span class="badge badge-blue">原第 ${q.index} 題</span>
+              <span class="badge ${badgeCls}">錯誤率 ${q.wrongRate}%（錯 ${q.wrongCount} / ${q.answered} 人）</span>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn btn-outline" style="padding:5px 10px;font-size:0.85rem;" ${idx <= 0 ? 'disabled' : ''} onclick="openAnalysisCard(${idx - 1})">⬅ 上一題</button>
+              <button class="btn btn-outline" style="padding:5px 10px;font-size:0.85rem;" ${idx >= list.length - 1 ? 'disabled' : ''} onclick="openAnalysisCard(${idx + 1})">下一題 ➡</button>
+              <button class="btn btn-outline" style="padding:5px 10px;font-size:0.85rem;" onclick="closeAnalysisCard()">✖ 收合</button>
+            </div>
+          </div>
+          ${q.article ? `<details style="margin-top:8px;"><summary style="cursor:pointer;color:var(--primary);font-weight:600;">📖 展開閱讀文本</summary><div class="q-article" style="margin-top:6px;">${q.article}</div></details>` : ''}
+          <div class="q-title">${q.question}</div>
+          <div>
+            ${q.optionStats.map((o) => `
+              <div class="opt-bar-row">
+                <div class="opt-bar-label">
+                  <span>${o.isCorrect ? '✅' : '❌'} <strong style="${o.isCorrect ? 'color:var(--success);' : ''}">${o.option}</strong></span>
+                  <span><strong>${o.count} 人</strong> (${o.pct}%)</span>
+                </div>
+                <div class="opt-bar-track">
+                  <div class="opt-bar-fill ${o.isCorrect ? 'fill-correct' : (o.count > 0 ? 'fill-wrong' : 'fill-neutral')}" style="width:${o.pct}%"></div>
+                </div>
+                ${showNames && o.students.length > 0 ? `<div class="stu-names">選擇同學：${o.students.join('、')}</div>` : ''}
+              </div>
+            `).join('')}
+          </div>
+          ${showNames && q.wrongStudents.length > 0 ? `<div style="margin-top:10px;padding-top:8px;border-top:1px dashed var(--border);font-size:0.86rem;color:var(--danger);"><strong>答錯名單：</strong>${q.wrongStudents.join('、')}</div>` : ''}
+        </div>
+      `;
+    }
+
+    async function previewSelectedQuiz(selectId) {
+      const sel = document.getElementById(selectId);
+      const quizName = sel ? sel.value : '';
+      if (!quizName) { alert('請先選擇試卷'); return; }
+      const data = await api('previewQuizQuestions', [quizName]);
+      if (!data) return;
+
+      let modal = document.getElementById('tc-preview-modal');
+      if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'tc-preview-modal';
+        modal.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;';
+        modal.onclick = (e) => { if (e.target === modal) closeQuizPreview(); };
+        document.body.appendChild(modal);
+      }
+
+      const statusBadge = data.status === '開啟'
+        ? '<span class="badge badge-green">開啟中</span>'
+        : `<span class="badge badge-blue">${data.status || '關閉'}（僅老師與課堂評量可見）</span>`;
+
+      let lastArticle = null;
+      const itemsHtml = (data.questions || []).map((q) => {
+        let artHtml = '';
+        if (q.article && q.article !== lastArticle) {
+          artHtml = `<div class="q-article" style="margin-bottom:8px;">📖 ${q.article}</div>`;
+          lastArticle = q.article;
+        } else if (!q.article) {
+          lastArticle = null;
+        }
+        const optsHtml = (q.options || []).map((opt, idx) => {
+          const isAns = opt === q.answer;
+          return `<div style="padding:6px 10px;border-radius:8px;border:1px solid ${isAns ? '#86efac' : '#e5e7eb'};background:${isAns ? '#f0fdf4' : '#fff'};color:${isAns ? '#166534' : '#374151'};font-weight:${isAns ? '700' : '400'};margin-top:4px;">
+            ${isAns ? '✅ ' : `${idx + 1}. `}${opt}
+          </div>`;
+        }).join('');
+        return `
+          <div style="border:1px solid var(--border);border-radius:10px;padding:12px 14px;background:#fff;margin-bottom:10px;">
+            ${artHtml}
+            <div style="font-weight:700;margin-bottom:6px;color:#111827;"><span class="badge badge-blue" style="margin-right:6px;">第 ${q.index} 題</span>${q.question}</div>
+            ${optsHtml}
+          </div>
+        `;
+      }).join('');
+
+      modal.innerHTML = `
+        <div style="background:#f8fafc;border-radius:16px;max-width:860px;width:100%;max-height:88vh;display:flex;flex-direction:column;box-shadow:0 20px 45px rgba(0,0,0,0.25);overflow:hidden;">
+          <div style="padding:14px 18px;background:#fff;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+            <div>
+              <div style="font-size:1.1rem;font-weight:800;">👁️ ${data.quizName}（共 ${data.totalQuestions} 題）</div>
+              <div style="margin-top:4px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                ${statusBadge}
+                ${data.grade ? `<span class="badge badge-blue">${data.grade}</span>` : ''}
+                ${data.targetGroup ? `<span class="badge badge-blue">${data.targetGroup}</span>` : ''}
+              </div>
+            </div>
+            <button type="button" class="btn btn-outline" onclick="closeQuizPreview()">✖ 關閉預覽</button>
+          </div>
+          <div style="padding:16px 18px;overflow-y:auto;flex:1;">
+            ${itemsHtml || '<div style="text-align:center;color:var(--muted);padding:24px;">此試卷尚無題目</div>'}
+          </div>
+        </div>
+      `;
+      modal.style.display = 'flex';
+    }
+
+    function closeQuizPreview() {
+      const modal = document.getElementById('tc-preview-modal');
+      if (modal) modal.style.display = 'none';
+    }
+
+    init();
+  </script>
+</body>
+</html>

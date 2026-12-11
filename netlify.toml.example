@@ -1,0 +1,13 @@
+# 複製此檔為 netlify.toml（選擇 Netlify + Supabase 部署時使用）
+[build]
+  publish = "public"
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
+
+# 將所有 /api/* 請求轉送到後端 Function，完全免 CORS 問題
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/api/:splat"
+  status = 200

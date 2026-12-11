@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>益學堂｜個人錯題本與消滅特訓</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --danger: #dc2626;
+      --success: #16a34a;
+      --warn: #d97706;
+      --border: #e5e7eb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .topbar {
+      background: linear-gradient(135deg, #1e3a8a, #2563eb);
+      color: #fff;
+      padding: 14px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    .topbar h1 { margin: 0; font-size: 1.25rem; display: flex; align-items: center; gap: 8px; }
+    .topbar .actions { display: flex; gap: 10px; align-items: center; }
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 9px 16px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-primary:disabled { background: #93c5fd; cursor: not-allowed; }
+    .btn-light { background: rgba(255,255,255,0.18); color: #fff; }
+    .btn-light:hover { background: rgba(255,255,255,0.28); }
+    .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
+    .btn-outline.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-success { background: var(--success); color: #fff; }
+    .container { max-width: 980px; margin: 22px auto; padding: 0 16px 48px; }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .stat-card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 16px 18px;
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+    }
+    .stat-card .label { font-size: 0.85rem; color: var(--muted); }
+    .stat-card .val { font-size: 1.8rem; font-weight: 800; margin-top: 4px; }
+    .stat-card .sub { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+    .panel {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 20px;
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+      margin-bottom: 18px;
+    }
+    .filter-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; align-items: center; }
+    .wrong-item {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      background: #fafafa;
+    }
+    .wrong-item.today-done { opacity: 0.78; background: #f0fdf4; border-color: #bbf7d0; }
+    .wrong-item.light-red { border-left: 5px solid #ef4444; }
+    .wrong-item.light-yellow { border-left: 5px solid #f59e0b; background: #fffbeb; border-color: #fde68a; }
+    .wrong-item.light-green { border-left: 5px solid #16a34a; background: #f0fdf4; border-color: #bbf7d0; }
+    .light-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-right: 5px;
+      vertical-align: middle;
+    }
+    .light-dot.red { background: #ef4444; box-shadow: 0 0 0 2px #fee2e2; }
+    .light-dot.yellow { background: #f59e0b; box-shadow: 0 0 0 2px #fef3c7; }
+    .light-dot.green { background: #16a34a; box-shadow: 0 0 0 2px #dcfce7; }
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .badge-red { background: #fee2e2; color: #b91c1c; }
+    .badge-amber { background: #fef3c7; color: #b45309; }
+    .badge-green { background: #dcfce7; color: #15803d; }
+    .badge-blue { background: #dbeafe; color: #1d4ed8; }
+    .q-box {
+      border: 2px solid #dbeafe;
+      border-radius: 14px;
+      padding: 20px;
+      background: #fff;
+      margin-bottom: 16px;
+    }
+    .q-article {
+      background: #fffbeb;
+      border-left: 4px solid #f59e0b;
+      padding: 12px 14px;
+      border-radius: 8px;
+      margin-bottom: 14px;
+      white-space: pre-wrap;
+      font-size: 0.95rem;
+    }
+    .opt-btn {
+      display: block;
+      width: 100%;
+      text-align: left;
+      padding: 12px 15px;
+      margin: 8px 0;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      background: #fff;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+    .opt-btn:hover { border-color: var(--primary); background: #eff6ff; }
+    .opt-btn.selected { border-color: var(--primary); background: #dbeafe; font-weight: 700; }
+    .result-banner {
+      padding: 16px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+      background: #f0fdf4;
+      border: 1px solid #86efac;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+    th, td { padding: 10px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: #f8fafc; font-weight: 700; color: #374151; }
+    .hidden { display: none !important; }
+    math { font-size: 1.15em; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <h1>📕 益學堂｜錯題本與消滅特訓</h1>
+    <div class="actions">
+      <span id="user-badge" style="font-size:0.9rem;opacity:0.95;">載入中...</span>
+      <a href="/quiz/" class="btn btn-light">⬅ 返回題庫系統</a>
+    </div>
+  </div>
+
+  <div class="container">
+    <div id="loading-panel" class="panel">正在讀取資料，請稍候...</div>
+
+    <!-- 學生模式 -->
+    <div id="student-view" class="hidden">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="label">待消滅錯題</div>
+          <div class="val" id="st-active" style="color:var(--danger);">0</div>
+          <div class="sub" id="st-today-avail">今日可挑戰 0 題</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">已徹底消滅</div>
+          <div class="val" id="st-cleared" style="color:var(--success);">0</div>
+          <div class="sub">需連續答對 2 天才會消滅</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">消滅星星獎勵</div>
+          <div class="val" id="st-stars" style="color:var(--warn);">0 顆</div>
+          <div class="sub" id="st-next-reward">每消滅 5 題獲 +1 藍星</div>
+        </div>
+      </div>
+
+      <!-- 錯題本大廳 -->
+      <div id="lobby-panel" class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px;">
+          <div>
+            <h2 style="margin:0 0 4px;">🎯 我的待消滅錯題</h2>
+            <div style="font-size:0.86rem;color:var(--muted);">規則：同一題需在<strong>不同天連續答對 2 次</strong>才算徹底消滅！</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-outline" style="border-color:#93c5fd;color:#1d4ed8;background:#eff6ff;" onclick="togglePhotoUpload()">📸 拍照上傳錯題</button>
+            <button id="start-btn" class="btn btn-primary" onclick="startChallenge()">🚀 開始消滅錯題（每次最多 5 題）</button>
+          </div>
+        </div>
+
+        <!-- 拍照上傳錯題區塊（前端壓縮 + AI 轉純文字，不佔資料庫空間） -->
+        <div id="photo-upload-box" class="hidden" style="background:#f8fafc;border:1.5px dashed #93c5fd;border-radius:12px;padding:16px;margin-bottom:16px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+            <div>
+              <strong>📸 拍照匯入紙本考卷／習作錯題</strong>
+              <div style="font-size:0.82rem;color:var(--muted);">照片會自動壓縮並交由 AI 轉成純文字題目，<strong>不會儲存圖片</strong>，最省空間！</div>
+            </div>
+            <button class="btn btn-outline" style="padding:4px 10px;font-size:0.82rem;" onclick="togglePhotoUpload()">收合</button>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+            <select id="photo-subj-hint" style="padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:#fff;">
+              <option value="">自動判斷科目</option>
+              <option value="國語">國語</option>
+              <option value="數學">數學</option>
+              <option value="社會">社會</option>
+              <option value="自然">自然</option>
+              <option value="英語">英語</option>
+            </select>
+            <input id="photo-file-input" type="file" accept="image/*" capture="environment" onchange="handlePhotoSelected(event)" style="font-size:0.9rem;" />
+            <span id="photo-compress-info" style="font-size:0.82rem;color:var(--muted);"></span>
+          </div>
+          <div id="photo-preview-area" style="margin-top:12px;"></div>
+        </div>
+
+        <div class="filter-bar" id="subject-filters">
+          <button class="btn btn-outline active" data-subj="all" onclick="setSubject('all')">全部科目</button>
+          <button class="btn btn-outline" data-subj="國語" onclick="setSubject('國語')">國語</button>
+          <button class="btn btn-outline" data-subj="數學" onclick="setSubject('數學')">數學</button>
+          <button class="btn btn-outline" data-subj="社會" onclick="setSubject('社會')">社會</button>
+          <button class="btn btn-outline" data-subj="自然" onclick="setSubject('自然')">自然</button>
+          <button class="btn btn-outline" data-subj="英語" onclick="setSubject('英語')">英語</button>
+        </div>
+
+        <div class="filter-bar" id="light-filters" style="margin-top:-6px;">
+          <button class="btn btn-outline active" data-light="active" onclick="setLightFilter('active')">待消滅（紅＋黃）</button>
+          <button class="btn btn-outline" data-light="red" onclick="setLightFilter('red')">🔴 未精熟 <span id="cnt-red">0</span></button>
+          <button class="btn btn-outline" data-light="yellow" onclick="setLightFilter('yellow')">🟡 複習中 <span id="cnt-yellow">0</span></button>
+          <button class="btn btn-outline" data-light="green" onclick="setLightFilter('green')">🟢 已精熟 <span id="cnt-green">0</span></button>
+          <button class="btn btn-outline" data-light="all" onclick="setLightFilter('all')">全部顯示</button>
+        </div>
+
+        <div id="wrong-list"></div>
+      </div>
+
+      <!-- 挑戰作答區 -->
+      <div id="practice-panel" class="panel hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <h2 style="margin:0;">⚔️ 錯題消滅挑戰中</h2>
+          <span id="practice-progress" class="badge badge-blue">1 / 5</span>
+        </div>
+        <div id="practice-question-area"></div>
+        <div style="display:flex;justify-content:space-between;margin-top:16px;">
+          <button class="btn btn-outline" onclick="cancelChallenge()">放棄返回</button>
+          <button id="next-q-btn" class="btn btn-primary" onclick="nextQuestion()">下一題</button>
+        </div>
+      </div>
+
+      <!-- 結算區 -->
+      <div id="result-panel" class="panel hidden">
+        <h2 style="margin-top:0;">🎉 本次消滅戰果</h2>
+        <div id="result-summary"></div>
+        <div id="result-details"></div>
+        <div style="margin-top:18px;">
+          <button class="btn btn-primary" onclick="backToLobby()">回到錯題本</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 教師 / 學年代表後台模式 -->
+    <div id="teacher-view" class="hidden">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="label">班級待消滅總題數</div>
+          <div class="val" id="tc-total-active" style="color:var(--danger);">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">全班已消滅總題數</div>
+          <div class="val" id="tc-total-cleared" style="color:var(--success);">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">尚有錯題學生數</div>
+          <div class="val" id="tc-student-cnt" style="color:var(--primary);">0</div>
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+        <div class="filter-bar" id="tc-tabs" style="margin-bottom:0;">
+          <button class="btn btn-outline active" data-tab="top" onclick="setTeacherTab('top')">🔥 全班最常錯 Top 10</button>
+          <button class="btn btn-outline" data-tab="students" onclick="setTeacherTab('students')">👥 學生錯題消滅進度表</button>
+          <button class="btn btn-outline" data-tab="ai" onclick="setTeacherTab('ai')">🤖 學生 AI 互動歷程與次數監看</button>
+        </div>
+        <div id="tc-class-picker" class="hidden">
+          <input id="tc-class-input" type="text" placeholder="輸入班級(如 605)" style="padding:6px 10px;border:1px solid var(--border);border-radius:8px;" />
+          <button class="btn btn-primary" onclick="loadTeacherSummary()">查詢</button>
+        </div>
+      </div>
+
+      <div id="tc-panel-top" class="panel">
+        <h2 style="margin:0 0 12px;">🔥 全班最常錯 Top 10 題目（上課檢討重點）</h2>
+        <div id="tc-top-questions"></div>
+      </div>
+
+      <div id="tc-panel-students" class="panel hidden">
+        <h2 style="margin-top:0;">👥 學生錯題消滅進度表</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>學生姓名</th>
+              <th>組別</th>
+              <th>待消滅</th>
+              <th>已消滅</th>
+              <th>累計錯誤次數</th>
+            </tr>
+          </thead>
+          <tbody id="tc-student-tbody"></tbody>
+        </table>
+      </div>
+
+      <div id="tc-panel-ai" class="panel hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+          <h2 style="margin:0;">🤖 學生 AI 互動歷程與次數監看</h2>
+          <button class="btn btn-outline" onclick="loadTeacherAiLogs()">🔄 刷新 AI 紀錄</button>
+        </div>
+        <div id="tc-ai-usage" style="margin-bottom:14px;"></div>
+        <div id="tc-ai-logs"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/quiz/ai-tutor.js"></script>
+  <script>
+    let currentUser = null;
+    let bookData = null;
+    let currentSubj = 'all';
+    let currentLight = 'active';
+    let sessionQs = [];
+    let sessionIdx = 0;
+    let sessionAnswers = [];
+
+    function getToken() {
+      try { return localStorage.getItem('yx_token') || ''; } catch (e) { return ''; }
+    }
+
+    async function api(fn, args) {
+      const res = await fetch('/api/quiz', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fn, args: args || [], token: getToken() })
+      });
+      const j = await res.json();
+      if (!j || !j.ok) {
+        if (j && j.error === 'auth') {
+          alert('請先登入題庫系統！');
+          location.href = '/quiz/';
+          return null;
+        }
+        throw new Error((j && (j.message || j.error)) || '系統錯誤');
+      }
+      return j.result;
+    }
+
+    async function init() {
+      try {
+        if (!getToken()) {
+          location.href = '/quiz/';
+          return;
+        }
+        currentUser = await api('getMe');
+        if (!currentUser) return;
+
+        document.getElementById('loading-panel').classList.add('hidden');
+        document.getElementById('user-badge').textContent = `${currentUser.className || ''} ${currentUser.name}（${currentUser.role}）`;
+
+        const params = new URLSearchParams(location.search);
+        const isTeacherView = (currentUser.role === '老師' || currentUser.role === '學年代表') && params.get('view') !== 'student';
+
+        if (isTeacherView) {
+          document.getElementById('teacher-view').classList.remove('hidden');
+          if (currentUser.role === '學年代表') {
+            document.getElementById('tc-class-picker').classList.remove('hidden');
+            document.getElementById('tc-class-input').value = currentUser.className || '605';
+          }
+          await loadTeacherSummary();
+        } else {
+          document.getElementById('student-view').classList.remove('hidden');
+          await loadWrongBook();
+        }
+      } catch (err) {
+        document.getElementById('loading-panel').textContent = '載入失敗：' + err.message;
+      }
+    }
+
+    async function loadWrongBook() {
+      bookData = await api('getWrongBook', [currentSubj]);
+      if (!bookData) return;
+
+      document.getElementById('st-active').textContent = bookData.activeCount;
+      document.getElementById('st-cleared').textContent = bookData.clearedCount;
+      document.getElementById('st-stars').textContent = `${bookData.rewardedStars} 顆`;
+      document.getElementById('st-next-reward').textContent = `再消滅 ${bookData.nextRewardIn} 題獲得 +1 藍星`;
+
+      const avail = bookData.items.filter((x) => x.canChallengeToday);
+      document.getElementById('st-today-avail').textContent = `今日可挑戰 ${avail.length} 題`;
+      const startBtn = document.getElementById('start-btn');
+      startBtn.disabled = avail.length === 0;
+      startBtn.textContent = avail.length > 0
+        ? `🚀 開始消滅錯題（可挑 ${Math.min(5, avail.length)} 題）`
+        : '✅ 今日可挑戰錯題已完成';
+
+      renderWrongList();
+    }
+
+    function getMasteryLight(item) {
+      if (item.status === 'cleared') {
+        return { key: 'green', dotClass: 'green', label: '🟢 已精熟（已消滅）', badgeClass: 'badge-green', itemClass: 'light-green' };
+      }
+      if ((item.consecutiveCorrect || 0) >= 1) {
+        return { key: 'yellow', dotClass: 'yellow', label: '🟡 複習中（1 / 2）', badgeClass: 'badge-amber', itemClass: 'light-yellow' };
+      }
+      return { key: 'red', dotClass: 'red', label: '🔴 未精熟（0 / 2）', badgeClass: 'badge-red', itemClass: 'light-red' };
+    }
+
+    function setLightFilter(light) {
+      currentLight = light;
+      document.querySelectorAll('#light-filters .btn-outline').forEach((b) => {
+        b.classList.toggle('active', b.dataset.light === light);
+      });
+      renderWrongList();
+    }
+
+    function renderWrongList() {
+      const listEl = document.getElementById('wrong-list');
+      if (!bookData) return;
+
+      const activeItems = bookData.items || [];
+      const clearedItems = bookData.clearedItems || [];
+      const redCount = activeItems.filter((x) => (x.consecutiveCorrect || 0) === 0).length;
+      const yellowCount = activeItems.filter((x) => (x.consecutiveCorrect || 0) >= 1).length;
+      const greenCount = clearedItems.length;
+
+      document.getElementById('cnt-red').textContent = redCount;
+      document.getElementById('cnt-yellow').textContent = yellowCount;
+      document.getElementById('cnt-green').textContent = greenCount;
+
+      let displayItems = [];
+      if (currentLight === 'red') displayItems = activeItems.filter((x) => (x.consecutiveCorrect || 0) === 0);
+      else if (currentLight === 'yellow') displayItems = activeItems.filter((x) => (x.consecutiveCorrect || 0) >= 1);
+      else if (currentLight === 'green') displayItems = clearedItems;
+      else if (currentLight === 'all') displayItems = [...activeItems, ...clearedItems];
+      else displayItems = activeItems;
+
+      if (displayItems.length === 0) {
+        const emptyMsg = currentLight === 'active'
+          ? '🎉 太棒了！目前沒有待消滅的錯題！'
+          : '目前這個燈號分類下沒有題目。';
+        listEl.innerHTML = `<div style="text-align:center;padding:30px;color:var(--muted);">${emptyMsg}</div>`;
+        return;
+      }
+
+      listEl.innerHTML = displayItems.map((item) => {
+        const light = getMasteryLight(item);
+        const isCleared = item.status === 'cleared';
+        return `
+          <div class="wrong-item ${light.itemClass} ${item.alreadyDoneToday ? 'today-done' : ''}">
+            <div style="flex:1;">
+              <div style="font-size:0.82rem;color:var(--muted);margin-bottom:4px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <span><span class="light-dot ${light.dotClass}" title="${light.label}"></span>📘 ${item.quizName}</span>
+                ${item.fromLive && !isCleared ? '<span class="badge" style="background:#fef3c7;color:#92400e;border:1px solid #fcd34d;">📌 評量錯題（優先消滅）</span>' : ''}
+              </div>
+              <div style="font-weight:600;">${item.question}</div>
+              ${item.options && item.options.length > 0 ? `
+                <details class="wb-opts" style="margin-top:8px;">
+                  <summary style="cursor:pointer;font-size:0.85rem;color:var(--primary);font-weight:600;user-select:none;">📋 查看選項（不標示正解）</summary>
+                  <div style="margin-top:6px;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:6px;">
+                    ${item.options.map((opt, oi) => `<div style="padding:6px 10px;border:1px solid var(--border);border-radius:8px;background:#fff;font-size:0.9rem;">(${String.fromCharCode(65 + oi)}) ${opt}</div>`).join('')}
+                  </div>
+                </details>
+              ` : ''}
+              ${!isCleared ? AiTutor.buttonsHtml({ quizName: item.quizName, question: item.question, correctAnswer: item.answer, article: item.article || '' }) : ''}
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;min-width:145px;">
+              <span class="badge ${light.badgeClass}">${light.label}</span>
+              <span class="badge ${light.key === 'red' && item.wrongCount >= 3 ? 'badge-red' : 'badge-blue'}">
+                錯 ${item.wrongCount} 次${light.key === 'red' && item.wrongCount >= 3 ? '（高頻卡關）' : ''}
+              </span>
+              ${isCleared && item.clearedAt ? `<span class="badge badge-green">✅ ${String(item.clearedAt).slice(0, 10)} 消滅</span>` : ''}
+              ${!isCleared && item.alreadyDoneToday ? '<span class="badge badge-green">今日已練，明天再戰</span>' : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function setSubject(subj) {
+      currentSubj = subj;
+      document.querySelectorAll('#subject-filters .btn-outline').forEach((b) => {
+        b.classList.toggle('active', b.dataset.subj === subj);
+      });
+      loadWrongBook();
+    }
+
+    function startChallenge() {
+      const avail = (bookData?.items || []).filter((x) => x.canChallengeToday);
+      if (avail.length === 0) return;
+      sessionQs = avail.slice(0, 5);
+      sessionIdx = 0;
+      sessionAnswers = new Array(sessionQs.length).fill(null);
+
+      document.getElementById('lobby-panel').classList.add('hidden');
+      document.getElementById('result-panel').classList.add('hidden');
+      document.getElementById('practice-panel').classList.remove('hidden');
+      renderQuestion();
+    }
+
+    function renderQuestion() {
+      const q = sessionQs[sessionIdx];
+      document.getElementById('practice-progress').textContent = `${sessionIdx + 1} / ${sessionQs.length}`;
+      const nextBtn = document.getElementById('next-q-btn');
+      nextBtn.textContent = sessionIdx === sessionQs.length - 1 ? '完成交卷' : '下一題';
+
+      const area = document.getElementById('practice-question-area');
+      area.innerHTML = `
+        <div class="q-box">
+          <div style="font-size:0.85rem;color:var(--muted);margin-bottom:8px;">
+            📘 ${q.quizName} ｜ 連對進度：<strong>${q.consecutiveCorrect} / 2</strong>
+          </div>
+          ${q.article ? `<div class="q-article">${q.article}</div>` : ''}
+          <div style="font-size:1.1rem;font-weight:700;margin-bottom:14px;">${q.question}</div>
+          <div>
+            ${q.options.map((opt, i) => `
+              <button class="opt-btn ${sessionAnswers[sessionIdx] === opt ? 'selected' : ''}" onclick="selectOpt(${i})">
+                ${opt}
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function selectOpt(optIdx) {
+      const q = sessionQs[sessionIdx];
+      sessionAnswers[sessionIdx] = q.options[optIdx];
+      renderQuestion();
+    }
+
+    async function nextQuestion() {
+      if (sessionAnswers[sessionIdx] == null) {
+        alert('請先選擇一個答案！');
+        return;
+      }
+      if (sessionIdx < sessionQs.length - 1) {
+        sessionIdx++;
+        renderQuestion();
+        return;
+      }
+      // 交卷
+      const payload = sessionQs.map((q, i) => ({
+        quizName: q.quizName,
+        question: q.question,
+        isCorrect: sessionAnswers[i] === q.answer
+      }));
+      const res = await api('submitWrongBookPractice', [payload]);
+      showResult(res);
+    }
+
+    function showResult(res) {
+      document.getElementById('practice-panel').classList.add('hidden');
+      document.getElementById('result-panel').classList.remove('hidden');
+
+      const step1Count = (res.outcomes || []).filter((o) => o.result === 'step1').length;
+      let headline = '';
+      if (res.newlyClearedCount > 0) {
+        headline = `💥 本次徹底消滅了 <strong>${res.newlyClearedCount}</strong> 題！`;
+        if (step1Count > 0) headline += `（另有 ${step1Count} 題推進至 1/2）`;
+      } else if (step1Count > 0) {
+        headline = `🔥 太棒了！本次成功推進 <strong>${step1Count}</strong> 題至進度 1/2，明天再答對一次即可徹底消滅！`;
+      } else {
+        headline = `💪 本次尚未通過消滅條件，請查看下方解析再接再厲！`;
+      }
+
+      let html = `
+        <div class="result-banner">
+          <div style="font-size:1.1rem;font-weight:800;">${headline}</div>
+          <div style="font-size:0.9rem;color:var(--muted);margin-top:4px;">
+            目前累計已徹底消滅 ${res.totalCleared} 題，剩餘待消滅 ${res.activeRemaining} 題
+          </div>
+      `;
+      if (res.bonusStars > 0) {
+        html += `<div style="margin-top:8px;color:#b45309;font-weight:800;font-size:1.1rem;">🌟 恭喜達成消滅里程碑！獲得 +${res.bonusStars} 顆藍星獎勵！</div>`;
+      }
+      html += `</div>`;
+      document.getElementById('result-summary').innerHTML = html;
+
+      document.getElementById('result-details').innerHTML = sessionQs.map((q, i) => {
+        const isOk = sessionAnswers[i] === q.answer;
+        const outcome = (res.outcomes[i] || {}).result;
+        let tag = '';
+        if (!isOk) tag = '<span class="badge badge-red">答錯（進度歸零）</span>';
+        else if (outcome === 'cleared') tag = '<span class="badge badge-green">💥 已徹底消滅！</span>';
+        else if (outcome === 'step1') tag = '<span class="badge badge-amber">🔥 進度 1/2（明天再對一次就消滅）</span>';
+        else tag = '<span class="badge badge-blue">今日已達進度</span>';
+
+        return `
+          <div class="wrong-item">
+            <div style="flex:1;">
+              <div style="font-weight:600;margin-bottom:4px;">${q.question}</div>
+              <div style="font-size:0.88rem;color:var(--muted);">
+                你的作答：<strong>${sessionAnswers[i]}</strong> ｜ 正確答案：<strong style="color:var(--success);">${q.answer}</strong>
+              </div>
+              ${AiTutor.buttonsHtml({ quizName: q.quizName, question: q.question, userAnswer: sessionAnswers[i], correctAnswer: q.answer, article: q.article || '' })}
+            </div>
+            <div>${tag}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function cancelChallenge() {
+      document.getElementById('practice-panel').classList.add('hidden');
+      document.getElementById('lobby-panel').classList.remove('hidden');
+    }
+
+    async function backToLobby() {
+      document.getElementById('result-panel').classList.add('hidden');
+      document.getElementById('lobby-panel').classList.remove('hidden');
+      await loadWrongBook();
+    }
+
+    function setTeacherTab(tab) {
+      document.querySelectorAll('#tc-tabs .btn-outline').forEach((b) => {
+        b.classList.toggle('active', b.dataset.tab === tab);
+      });
+      document.getElementById('tc-panel-top').classList.toggle('hidden', tab !== 'top');
+      document.getElementById('tc-panel-students').classList.toggle('hidden', tab !== 'students');
+      document.getElementById('tc-panel-ai').classList.toggle('hidden', tab !== 'ai');
+    }
+
+    async function loadTeacherSummary() {
+      const clsInput = document.getElementById('tc-class-input');
+      const cls = clsInput ? clsInput.value.trim() : '';
+      const data = await api('getClassWrongBookSummary', [cls]);
+      if (!data) return;
+
+      document.getElementById('tc-total-active').textContent = data.classTotals.totalActive;
+      document.getElementById('tc-total-cleared').textContent = data.classTotals.totalCleared;
+      document.getElementById('tc-student-cnt').textContent = data.classTotals.studentCountWithActive;
+
+      const topEl = document.getElementById('tc-top-questions');
+      if (data.topWrongQuestions.length === 0) {
+        topEl.innerHTML = '<div style="color:var(--muted);">目前沒有待檢討的共同錯題。</div>';
+      } else {
+        topEl.innerHTML = data.topWrongQuestions.map((q, idx) => `
+          <div class="wrong-item">
+            <div style="flex:1;">
+              <div style="font-size:0.82rem;color:var(--muted);">No.${idx + 1} ｜ 📘 ${q.quizName}</div>
+              <div style="font-weight:600;margin:4px 0;">${q.question}</div>
+              <div style="font-size:0.82rem;color:var(--muted);">待消滅名單：${q.students.join('、')}</div>
+            </div>
+            <div style="text-align:right;min-width:110px;">
+              <span class="badge badge-red">${q.activeStudentsCount} 人卡關</span>
+              <div style="font-size:0.8rem;color:var(--muted);margin-top:4px;">累計錯 ${q.totalWrongCount} 次</div>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      document.getElementById('tc-student-tbody').innerHTML = data.studentStats.map((s) => `
+        <tr>
+          <td><strong>${s.name}</strong></td>
+          <td>${s.group || '-'}</td>
+          <td><span class="badge ${s.activeCount > 0 ? 'badge-red' : 'badge-green'}">${s.activeCount} 題</span></td>
+          <td>${s.clearedCount} 題</td>
+          <td>${s.totalWrongCount} 次</td>
+        </tr>
+      `).join('');
+      await loadTeacherAiLogs();
+    }
+
+    async function loadTeacherAiLogs() {
+      const clsInput = document.getElementById('tc-class-input');
+      const cls = clsInput ? clsInput.value.trim() : '';
+      const res = await api('getClassAiLogs', [cls]);
+      if (!res) return;
+
+      const usageEl = document.getElementById('tc-ai-usage');
+      const costInfo = typeof res.todayCostUsd === 'number' ? `（今日全班估算花費：$${res.todayCostUsd.toFixed(4)} USD）` : '';
+      if (!res.usageSummary || res.usageSummary.length === 0) {
+        usageEl.innerHTML = `<div style="color:var(--muted);font-size:0.9rem;">目前尚無學生使用 AI 解說或類題練習。${costInfo}</div>`;
+      } else {
+        usageEl.innerHTML = `<div style="font-weight:700;margin-bottom:6px;">📊 今日與近期使用次數排行（防狂按監看）${costInfo}：</div>`
+          + '<div style="display:flex;flex-wrap:wrap;gap:8px;">'
+          + res.usageSummary.map((u) => `
+              <span class="badge ${u.todayTotal >= 15 ? 'badge-red' : 'badge-blue'}" style="padding:5px 10px;">
+                ${u.name}：今日 ${u.todayTotal} 次（解說 ${u.todayExplain} / 類題 ${u.todaySimilar}）｜ 近期 ${u.recentLogsCount} 筆
+              </span>
+            `).join('')
+          + '</div>';
+      }
+
+      const logsEl = document.getElementById('tc-ai-logs');
+      if (!res.logs || res.logs.length === 0) {
+        logsEl.innerHTML = '';
+        return;
+      }
+      // 依「學生＋類型＋單元＋原題」收合，同一題的多輪對話折疊在同一張卡片中
+      const groupsMap = new Map();
+      for (const l of res.logs) {
+        const key = `${l.student_name}|||${l.kind}|||${l.quiz_name}|||${l.question}`;
+        if (!groupsMap.has(key)) {
+          groupsMap.set(key, {
+            student_name: l.student_name,
+            kind: l.kind,
+            quiz_name: l.quiz_name,
+            question: l.question,
+            latestAt: l.created_at,
+            turns: [],
+          });
+        }
+        groupsMap.get(key).turns.push(l);
+      }
+
+      const plainPreview = (html) => String(html || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+      const fmtAi = (s) => (window.AiTutor && AiTutor.formatMathHtml) ? AiTutor.formatMathHtml(s) : String(s || '');
+      const renderFullContext = (raw) => {
+        if (!raw) return '';
+        let ctx;
+        try { ctx = JSON.parse(raw); } catch (e) { return ''; }
+        if (!ctx || typeof ctx !== 'object') return '';
+
+        let body = '';
+        if (ctx.type === 'socratic') {
+          const meta = (ctx.userAnswer || ctx.correctAnswer)
+            ? `<div style="font-size:0.8rem;color:var(--muted);margin-bottom:6px;">學生作答：<strong>${fmtAi(ctx.userAnswer || '未作答')}</strong> ｜ 正確答案：<strong style="color:var(--success);">${fmtAi(ctx.correctAnswer || '')}</strong>${ctx.solved ? ' <span class="badge badge-green">🎉 已想通</span>' : ''}</div>`
+            : '';
+          const msgs = Array.isArray(ctx.messages) ? ctx.messages.map((m) => {
+            const isAi = m.role === 'assistant';
+            return isAi
+              ? `<div style="display:flex;justify-content:flex-start;margin-bottom:5px;"><div style="max-width:90%;background:#eff6ff;border:1px solid #bfdbfe;color:#1f2937;padding:6px 10px;border-radius:10px 10px 10px 2px;font-size:0.84rem;"><span style="font-size:0.72rem;color:#2563eb;font-weight:700;display:block;">🤖 AI 老師</span>${fmtAi(m.content)}</div></div>`
+              : `<div style="display:flex;justify-content:flex-end;margin-bottom:5px;"><div style="max-width:85%;background:#2563eb;color:#fff;padding:6px 10px;border-radius:10px 10px 2px 10px;font-size:0.84rem;"><span style="font-size:0.72rem;opacity:0.85;display:block;">🧑‍🎓 學生</span>${fmtAi(m.content)}</div></div>`;
+          }).join('') : '';
+          const expl = ctx.fullExplanation
+            ? `<div style="margin-top:6px;padding:7px 10px;border-radius:8px;background:#fefce8;border:1px solid #fde047;font-size:0.83rem;color:#374151;"><strong>📖 完整觀念解說：</strong>${fmtAi(ctx.fullExplanation)}</div>`
+            : '';
+          body = meta + msgs + expl;
+        } else if (ctx.type === 'similar' && ctx.generated) {
+          const g = ctx.generated;
+          const opts = Array.isArray(g.options) && g.options.length
+            ? `<ul style="margin:4px 0 6px 18px;padding:0;font-size:0.84rem;">${g.options.map((o) => `<li style="${o === g.answer ? 'color:var(--success);font-weight:700;' : ''}">${fmtAi(o)}${o === g.answer ? ' ✓' : ''}</li>`).join('')}</ul>`
+            : '';
+          body = `
+            <div style="font-size:0.85rem;font-weight:600;margin-bottom:4px;">🎯 生成類題：${fmtAi(g.question || '')}</div>
+            ${opts}
+            <div style="font-size:0.83rem;color:#374151;"><strong>答案：</strong>${fmtAi(g.answer || '')}</div>
+            ${g.explanation ? `<div style="font-size:0.83rem;color:#374151;margin-top:4px;"><strong>📖 解析：</strong>${fmtAi(g.explanation)}</div>` : ''}
+          `;
+        } else if (ctx.type === 'ocr') {
+          const opts = Array.isArray(ctx.options) && ctx.options.length
+            ? `<div style="font-size:0.83rem;margin-top:3px;"><strong>選項：</strong>${ctx.options.map((o) => fmtAi(o)).join(' ｜ ')}</div>`
+            : '';
+          body = `
+            <div style="font-size:0.83rem;color:var(--muted);">科目：${fmtAi(ctx.subject || '')}</div>
+            <div style="font-size:0.85rem;font-weight:600;margin-top:3px;">題目：${fmtAi(ctx.question || '')}</div>
+            ${opts}
+            <div style="font-size:0.83rem;margin-top:3px;"><strong>答案：</strong>${fmtAi(ctx.answer || '')}</div>
+            ${ctx.note ? `<div style="font-size:0.83rem;color:#374151;margin-top:3px;"><strong>備註：</strong>${fmtAi(ctx.note)}</div>` : ''}
+          `;
+        }
+        if (!body) return '';
+        return `
+          <details style="margin-top:6px;">
+            <summary style="cursor:pointer;font-size:0.8rem;color:var(--primary);font-weight:600;">💬 查看完整上下文</summary>
+            <div style="margin-top:6px;padding:8px 10px;background:#f9fafb;border:1px solid var(--border);border-radius:8px;">
+              ${body}
+            </div>
+          </details>
+        `;
+      };
+
+      logsEl.innerHTML = Array.from(groupsMap.values()).map((g) => {
+        const turnsChrono = [...g.turns].reverse();
+        const badgeClass = g.kind === 'explain' ? 'badge-blue' : (g.kind === 'ocr' ? 'badge-green' : 'badge-amber');
+        const badgeLabel = g.kind === 'explain' ? '💡 AI 對話' : (g.kind === 'ocr' ? '📸 拍照錯題' : '🎯 類題練習');
+        const qSnippet = plainPreview(g.question).slice(0, 48);
+        return `
+          <details class="wrong-item" style="flex-direction:column;gap:8px;">
+            <summary style="list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;width:100%;">
+              <div style="flex:1;min-width:220px;">
+                <div>
+                  <strong>${g.student_name}</strong>
+                  <span class="badge ${badgeClass}">${badgeLabel}</span>
+                  <span style="font-size:0.82rem;color:var(--muted);">📘 ${g.quiz_name}</span>
+                </div>
+                <div style="font-size:0.88rem;color:#374151;margin-top:3px;">${qSnippet}${plainPreview(g.question).length > 48 ? '…' : ''}</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="badge badge-blue">共 ${turnsChrono.length} 輪</span>
+                <span style="font-size:0.8rem;color:var(--muted);">${g.latestAt}</span>
+                <span style="font-size:0.82rem;color:var(--primary);font-weight:600;">▾ 展開</span>
+              </div>
+            </summary>
+            <div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);width:100%;">
+              <div style="font-size:0.9rem;font-weight:600;margin-bottom:8px;">原題：${g.question}</div>
+              <div style="display:flex;flex-direction:column;gap:6px;">
+                ${turnsChrono.map((t, idx) => `
+                  <div style="font-size:0.86rem;color:#374151;background:#fff;padding:7px 10px;border-radius:8px;border:1px solid var(--border);">
+                    <div style="font-size:0.76rem;color:var(--muted);margin-bottom:2px;">第 ${idx + 1} 輪 ｜ ${t.created_at}${t.cached ? ' (快取)' : ''}</div>
+                    <div>${fmtAi(t.response_summary)}</div>
+                    ${renderFullContext(t.full_context)}
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </details>
+        `;
+      }).join('');
+    }
+
+    let parsedPhotoItem = null;
+
+    function togglePhotoUpload() {
+      document.getElementById('photo-upload-box').classList.toggle('hidden');
+    }
+
+    function compressImageToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('讀取圖片失敗'));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('圖片格式不支援'));
+          img.onload = () => {
+            const maxDim = 1024;
+            let w = img.width, h = img.height;
+            if (w > maxDim || h > maxDim) {
+              const ratio = Math.min(maxDim / w, maxDim / h);
+              w = Math.round(w * ratio);
+              h = Math.round(h * ratio);
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            // 轉灰階提升考卷文字對比並大幅降低 JPEG 體積
+            ctx.filter = 'grayscale(100%) contrast(115%)';
+            ctx.drawImage(img, 0, 0, w, h);
+
+            let out = '';
+            for (const q of [0.72, 0.56, 0.42, 0.30]) {
+              out = canvas.toDataURL('image/jpeg', q);
+              if (out.length <= 250 * 1024) break;
+            }
+            if (out.length > 290 * 1024) {
+              reject(new Error('圖片壓縮後仍過大，請拉近一點只拍單題後重試'));
+              return;
+            }
+            resolve(out);
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handlePhotoSelected(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const infoEl = document.getElementById('photo-compress-info');
+      const area = document.getElementById('photo-preview-area');
+      infoEl.textContent = '正在壓縮圖片...';
+      area.innerHTML = '<div style="color:#1e40af;font-size:0.9rem;">🤖 正在壓縮並交由 AI 辨識題目，請稍候...</div>';
+      try {
+        const base64 = await compressImageToBase64(file);
+        const kb = Math.round(base64.length / 1024);
+        infoEl.textContent = `已壓縮為 ${kb} KB（純文字入庫，不佔圖片空間）`;
+        const hint = document.getElementById('photo-subj-hint').value;
+        const parsed = await api('parseWrongQuestionFromImage', [base64, hint]);
+        if (!parsed) return;
+        parsedPhotoItem = parsed;
+        area.innerHTML = `
+          <div style="background:#fff;border:1px solid #bfdbfe;border-radius:10px;padding:14px;">
+            <div style="font-weight:700;color:#1e40af;margin-bottom:8px;">✅ 辨識完成！請確認內容無誤後加入錯題本：</div>
+            <div style="margin-bottom:8px;">
+              <label style="font-size:0.85rem;font-weight:700;">科目：</label>
+              <input id="ocr-subj" type="text" value="${parsed.subject}" style="padding:4px 8px;border:1px solid var(--border);border-radius:6px;width:90px;" />
+            </div>
+            <div style="margin-bottom:8px;">
+              <label style="font-size:0.85rem;font-weight:700;">題目：</label>
+              <textarea id="ocr-q" rows="3" style="width:100%;padding:6px 8px;border:1px solid var(--border);border-radius:6px;font-size:0.95rem;">${parsed.question}</textarea>
+            </div>
+            <div style="font-size:0.86rem;color:var(--muted);margin-bottom:8px;">
+              選項：${parsed.options.map((o, i) => `(${String.fromCharCode(65 + i)}) ${o}`).join(' ｜ ')}<br/>
+              正確答案：<strong style="color:var(--success);">${parsed.answer}</strong> ｜ 備註：${parsed.note}
+            </div>
+            <button class="btn btn-success" onclick="confirmSavePhotoWrong()">💾 確認存入我的錯題本</button>
+          </div>
+        `;
+      } catch (err) {
+        infoEl.textContent = '';
+        area.innerHTML = `<div style="color:var(--danger);font-size:0.9rem;">⚠️ ${err.message}</div>`;
+      }
+    }
+
+    async function confirmSavePhotoWrong() {
+      if (!parsedPhotoItem) return;
+      const item = {
+        ...parsedPhotoItem,
+        subject: document.getElementById('ocr-subj').value.trim() || parsedPhotoItem.subject,
+        question: document.getElementById('ocr-q').value.trim() || parsedPhotoItem.question,
+      };
+      await api('savePhotoWrongQuestion', [item]);
+      parsedPhotoItem = null;
+      document.getElementById('photo-file-input').value = '';
+      document.getElementById('photo-compress-info').textContent = '';
+      document.getElementById('photo-preview-area').innerHTML = '<div style="color:var(--success);font-weight:700;">🎉 已轉成純文字並存入你的錯題本！</div>';
+      await loadWrongBook();
+    }
+
+    document.addEventListener('click', function (e) {
+      if (e.target && e.target.textContent && e.target.textContent.includes('AI 蘇格拉底')) {
+        const card = e.target.closest('.wrong-item');
+        const det = card && card.querySelector('details.wb-opts');
+        if (det) det.open = true;
+      }
+    });
+
+    init();
+  </script>
+</body>
+</html>

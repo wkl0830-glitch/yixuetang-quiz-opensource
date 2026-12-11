@@ -1,0 +1,28 @@
+{
+  "name": "yixuetang-quiz-opensource",
+  "version": "1.0.0",
+  "description": "益學堂開源題庫系統：支援 Cloudflare Workers+D1 與 Netlify+Supabase，內建即時評量、個人錯題本與蘇格拉底 AI 引導",
+  "type": "module",
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "dev:cf": "wrangler dev",
+    "deploy:cf": "wrangler deploy && wrangler pages deploy public",
+    "dev:netlify": "netlify dev",
+    "deploy:netlify": "netlify deploy --prod",
+    "test": "node scripts/test-adapter.mjs"
+  },
+  "keywords": [
+    "education",
+    "quiz",
+    "socratic-ai",
+    "cloudflare-d1",
+    "netlify-supabase"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "postgres": "^3.4.5"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}
