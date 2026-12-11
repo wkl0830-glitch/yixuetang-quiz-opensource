@@ -50,7 +50,7 @@ const batchRes = await pgDb.batch([
   pgDb.prepare("INSERT INTO quiz_sessions (token, username, expires_at) VALUES (?,?,?)").bind("t1", "50101", "2026-12-31"),
 ]);
 assert.equal(batchRes.length, 2);
-assert.equal(executed[2].tx, true);
+assert.equal(executed[3].tx, true);
 
 // 3. 測試 AI 閘道多金鑰偵測與模型選擇
 assert.equal(hasAiConfigured({}), false);
