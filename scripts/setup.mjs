@@ -11,19 +11,136 @@ async function ask(question, defaultVal = "") {
   return ans || defaultVal;
 }
 
+async function choose(title, options, defaultIndex = 1) {
+  console.log(`\n${title}`);
+  options.forEach((opt, i) => console.log(`  [${i + 1}] ${opt}`));
+  while (true) {
+    const raw = await ask(`請輸入選項編號 (1-${options.length})`, String(defaultIndex));
+    const idx = Number(raw);
+    if (Number.isInteger(idx) && idx >= 1 && idx <= options.length) {
+      return idx;
+    }
+    console.log(`⚠️  請輸入 1 到 ${options.length} 之間的數字。`);
+  }
+}
+
+async function waitEnter(msg) {
+  await rl.question(`\n👉 ${msg}（完成後請按 Enter 繼續）`);
+}
+
 async function main() {
-  console.log("\n=== 益學堂開源題庫系統 初始化精靈 ===\n");
-  const platform = await ask("請選擇部署平台 (1: Cloudflare + D1, 2: Netlify + Supabase)", "1");
-  const schoolName = await ask("請輸入學校/題庫名稱", "益學堂題庫系統");
+  console.log("\n==========================================");
+  console.log("   益學堂開源題庫系統 — 逐步引導安裝精靈   ");
+  console.log("==========================================");
+
+  // 第 1 關：部署平台
+  const platform = await choose("【第 1 關】請問您要部署到哪一個免費雲端平台？", [
+    "Netlify + Supabase（推薦：全網頁後台管理、免指令建表）",
+    "Cloudflare Workers + Pages + D1（適合習慣 wrangler CLI）",
+  ], 1);
+
+  // 第 2 關：學校與學年度設定
+  console.log("\n【第 2 關】設定學校名稱與學年度");
+  const schoolName = await ask("請輸入學校或題庫顯示名稱", "益學堂題庫系統");
   const schoolYear = await ask("請輸入目前學年度", "115");
 
   const configJs = `window.APP_CONFIG = {\n  schoolName: ${JSON.stringify(schoolName)},\n  apiBase: "",\n};\n`;
   fs.writeFileSync(path.resolve("public/config.js"), configJs, "utf8");
-  console.log("✔ 已產生 public/config.js");
+  console.log("✔ 已更新 public/config.js");
 
-  if (platform === "1") {
+  // 第 3 關：初始管理員密碼
+  console.log("\n【第 3 關】設定第一位管理員（學年代表）初始密碼");
+  let adminPass = "";
+  while (adminPass.length < 4) {
+    adminPass = await ask("請輸入管理員密碼（至少 4 碼）", "admin1234");
+    if (adminPass.length < 4) console.log("⚠️  密碼長度至少需要 4 碼，請重新輸入。");
+  }
+
+  // 第 4 關：AI 蘇格拉底引導金鑰（選配）
+  const aiChoice = await choose("【第 4 關】是否啟用「錯題本蘇格拉底 AI 引導」？（可隨時日後補設）", [
+    "Google AI Studio（AIza... 開頭）-> GEMINI_API_KEY",
+    "Google Vertex AI Express Mode（AQ.... 開頭）-> VERTEX_API_KEY",
+    "OpenAI / OpenCode 相容金鑰 -> OPENAI_API_KEY",
+    "暫時不啟用 AI（題庫、測驗、錯題本、即時評量皆可正常使用）",
+  ], 4);
+
+  let aiEnvName = "";
+  let aiEnvValue = "";
+  if (aiChoice === 1) {
+    aiEnvName = "GEMINI_API_KEY";
+    aiEnvValue = await ask("請貼上 Google AI Studio 金鑰 (AIza...)");
+  } else if (aiChoice === 2) {
+    aiEnvName = "VERTEX_API_KEY";
+    aiEnvValue = await ask("請貼上 Vertex AI Express 金鑰 (AQ....)");
+  } else if (aiChoice === 3) {
+    aiEnvName = "OPENAI_API_KEY";
+    aiEnvValue = await ask("請貼上 OpenAI / OpenCode 金鑰");
+  }
+
+  // 第 5 關：依平台引導建表與部署
+  if (platform === 1) {
+    console.log("\n【第 5 關】設定 Supabase 與 Netlify");
+    if (!fs.existsSync(path.resolve("netlify.toml")) && fs.existsSync(path.resolve("netlify.toml.example"))) {
+      fs.copyFileSync(path.resolve("netlify.toml.example"), path.resolve("netlify.toml"));
+    }
+
+    await waitEnter("請先到 Supabase Dashboard -> SQL Editor，貼入 schema/supabase-postgres.sql 並點 Run 建表");
+
+    let dbUrl = "";
+    while (!dbUrl.startsWith("postgres")) {
+      dbUrl = await ask("請貼上 Supabase Connect -> Pooler 連線字串 (postgresql://...)");
+      if (!dbUrl.startsWith("postgres")) {
+        console.log("⚠️  連線字串應以 postgresql:// 或 postgres:// 開頭，請確認後再貼上。");
+      }
+    }
+
+    const envLines = [
+      `SUPABASE_DB_URL=${dbUrl}`,
+      `SCHOOL_YEAR=${schoolYear}`,
+      `DEFAULT_ADMIN_PASSWORD=${adminPass}`,
+      `ALLOWED_ORIGINS=*`,
+      `DAILY_BUDGET_USD=1.5`,
+    ];
+    if (aiEnvName && aiEnvValue) envLines.push(`${aiEnvName}=${aiEnvValue}`);
+    fs.writeFileSync(path.resolve(".env"), envLines.join("\n") + "\n", "utf8");
+    console.log("✔ 已產生本機 .env");
+
+    console.log("\n📋 請到 Netlify 後台（Site configuration -> Environment variables）新增以下環境變數：");
+    console.log(`   - SUPABASE_DB_URL = ${dbUrl}`);
+    console.log(`   - DEFAULT_ADMIN_PASSWORD = ${adminPass}`);
+    console.log(`   - SCHOOL_YEAR = ${schoolYear}`);
+    if (aiEnvName && aiEnvValue) console.log(`   - ${aiEnvName} = ${aiEnvValue}`);
+
+    await waitEnter("完成 Netlify 環境變數設定與部署（或執行 npm run deploy:netlify）後");
+
+    const siteUrl = (await ask("請輸入您的 Netlify 網站網址（例如 https://xxx.netlify.app，若略過請直接按 Enter）")).replace(/\/+$/, "");
+    if (siteUrl) {
+      try {
+        console.log(`⏳ 正在檢查 ${siteUrl}/api/health ...`);
+        const h = await fetch(`${siteUrl}/api/health`);
+        const hj = await h.json();
+        console.log("✔ 健康檢查結果：", hj);
+
+        const doBoot = await choose("是否要現在自動建立第一位管理員帳號 (admin)？", ["是，立即建立", "否，稍後自行建立"], 1);
+        if (doBoot === 1) {
+          const b = await fetch(`${siteUrl}/api/quiz`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              fn: "bootstrapAdmin",
+              args: [{ username: "admin", name: "系統管理員", password: adminPass }],
+            }),
+          });
+          console.log("✔ bootstrapAdmin 回應：", await b.json());
+        }
+      } catch (e) {
+        console.log("⚠️  自動檢查失敗（請確認網站已部署完成）：", e.message);
+      }
+    }
+  } else {
+    console.log("\n【第 5 關】設定 Cloudflare Workers + Pages + D1");
     const dbName = await ask("Cloudflare D1 資料庫名稱", "yixuetang-quiz-db");
-    const dbId = await ask("Cloudflare D1 database_id（若尚未建立可先留空稍後填）", "請填入你的_D1_DATABASE_ID");
+    const dbId = await ask("Cloudflare D1 database_id（若尚未建立請先執行 npx wrangler d1 create " + dbName + "）", "請填入你的_D1_DATABASE_ID");
     const wranglerToml = [
       `name = "yixuetang-quiz-api"`,
       `main = "src/adapters/cloudflare.js"`,
@@ -38,33 +155,15 @@ async function main() {
     ].join("\n");
     fs.writeFileSync(path.resolve("wrangler.toml"), wranglerToml, "utf8");
     console.log("✔ 已產生 wrangler.toml");
-    console.log("\n下一步（Cloudflare）：");
-    console.log("1. npx wrangler d1 execute " + dbName + " --remote --file=schema/d1-sqlite.sql");
-    console.log("2. npx wrangler secret put DEFAULT_ADMIN_PASSWORD");
-    console.log("3. （選填 AI）npx wrangler secret put GEMINI_API_KEY  （或 VERTEX_API_KEY / OPENAI_API_KEY）");
-    console.log("4. npm run deploy:cf");
-  } else {
-    if (!fs.existsSync(path.resolve("netlify.toml")) && fs.existsSync(path.resolve("netlify.toml.example"))) {
-      fs.copyFileSync(path.resolve("netlify.toml.example"), path.resolve("netlify.toml"));
-      console.log("✔ 已產生 netlify.toml");
-    }
-    const dbUrl = await ask("Supabase Postgres 連線字串 (SUPABASE_DB_URL)", "");
-    const adminPass = await ask("初始學年代表密碼 (DEFAULT_ADMIN_PASSWORD)", "admin1234");
-    const envLines = [
-      `SUPABASE_DB_URL=${dbUrl}`,
-      `SCHOOL_YEAR=${schoolYear}`,
-      `DEFAULT_ADMIN_PASSWORD=${adminPass}`,
-      `ALLOWED_ORIGINS=*`,
-      `DAILY_BUDGET_USD=1.5`,
-    ];
-    fs.writeFileSync(path.resolve(".env"), envLines.join("\n") + "\n", "utf8");
-    console.log("✔ 已產生 .env（請同步設定到 Netlify Site Environment Variables）");
-    console.log("\n下一步（Netlify + Supabase）：");
-    console.log("1. 到 Supabase SQL Editor 執行 schema/supabase-postgres.sql");
-    console.log("2. 將 .env 裡的環境變數設定到 Netlify Site Settings -> Environment variables");
-    console.log("3. npm run deploy:netlify");
+
+    console.log("\n📋 請依序執行以下指令完成部署：");
+    console.log(`   1. npx wrangler d1 execute ${dbName} --remote --file=schema/d1-sqlite.sql`);
+    console.log(`   2. npx wrangler secret put DEFAULT_ADMIN_PASSWORD`);
+    if (aiEnvName) console.log(`   3. npx wrangler secret put ${aiEnvName}`);
+    console.log(`   4. npm run deploy:cf`);
   }
 
+  console.log("\n🎉 設定精靈完成！登入 admin 後即可上傳 samples/students-sample.csv 與 samples/quiz-idioms-sample.csv 開始使用。\n");
   rl.close();
 }
 

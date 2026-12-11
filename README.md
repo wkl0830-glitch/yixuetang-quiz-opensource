@@ -37,6 +37,7 @@
 
 ## 示範資料
 - `samples/students-sample.csv`：10 筆示範帳號（含管理員、教師與學生）。
+- `samples/quiz-idioms-sample.csv`：20 題國小成語示範題庫。
 - `samples/quiz-math-sample.csv`：5 題國小數學示範題庫。
 
 ## 授權

@@ -1,50 +1,69 @@
-# AGENTS.md — AI 代理自動架設指南（ChatGPT / Claude / OpenCode / Antigravity）
+# AGENTS.md — AI 代理「逐步互動式」架設指南
 
-當使用者（老師）請你協助架設本專案「益學堂開源題庫系統」時，請嚴格依照以下步驟執行與引導：
+當使用者（老師）請你協助架設「益學堂開源題庫系統」時，**嚴格禁止一次列出全部步驟或長篇指令**。
+你必須採用 **「一問一答、每次只給 1 個步驟與編號選項」** 的方式引導，確認使用者完成並回覆後，才進入下一關。
 
-## 1. 確認部署平台（擇一）
-先詢問老師要使用哪一種免費雲端組合：
-- **方案 A：Cloudflare Workers + Pages + D1**（適合已安裝 Node.js 與 `wrangler` CLI）
-- **方案 B：Netlify + Supabase (PostgreSQL)**（適合習慣網頁介面操作或已在使用 Supabase）
+---
 
-## 2. 執行初始化與建表
-先執行 `npm install` 與 `npm run setup`。
+## 互動規則（AI 代理必讀）
+1. 每次回覆**只處理當前關卡**，並用 `[1] [2] [3]` 條列明確選項讓使用者直接選號回覆。
+2. 遇到需要使用者到網頁後台操作（如 Supabase SQL Editor、Netlify 環境變數）時，明確告訴他「點哪裡 → 貼什麼 → 完成後請回覆 `ok`」。
+3. 絕不把真實密碼、金鑰、`.env`、`wrangler.toml` 提交到公開 GitHub。
+4. 未來若修改資料庫查詢，必須維持 SQLite + PostgreSQL 相容語法（不可用 `INSERT OR REPLACE`、`datetime('now')`、`rowid`；`ON CONFLICT DO UPDATE` 需加表名如 `quiz_wrong_book.wrong_count`）。
 
-### 若選方案 A（Cloudflare + D1）：
-1. 建立 D1：`npx wrangler d1 create yixuetang-quiz-db`
-2. 將回傳的 `database_id` 寫入 `wrangler.toml`
-3. 匯入資料表：`npx wrangler d1 execute yixuetang-quiz-db --remote --file=schema/d1-sqlite.sql`
-4. 設定必要 Secret：
-   - `npx wrangler secret put DEFAULT_ADMIN_PASSWORD`
-5. （選填，啟用蘇格拉底 AI 引導）設定任一組 AI 金鑰 Secret：
-   - `VERTEX_API_KEY`（Google Vertex AI `AQ.` 開頭）
-   - 或 `GEMINI_API_KEY`（Google AI Studio `AIza` 開頭）
-   - 或 `OPENAI_API_KEY` / `OPENCODE_API_KEY`
-6. 部署後端 Worker：`npx wrangler deploy`，取得 Worker URL（例如 `https://yixuetang-quiz-api.xxx.workers.dev`）
-7. 部署前端 Pages：`npx wrangler pages deploy public --project-name=yixuetang-quiz`，並在 Cloudflare Pages 後台設定環境變數 `API_ORIGIN` 為上述 Worker URL（讓 `functions/api/[[path]].js` 轉發 `/api/*`）。
+---
 
-### 若選方案 B（Netlify + Supabase）：
-1. 請老師在 Supabase 建立專案，並於 **SQL Editor** 執行 `schema/supabase-postgres.sql` 全部內容。
-2. 取得 Supabase **Transaction / Session Pooler** 連線字串（`postgresql://...`）。
-3. 確認 `netlify.toml` 已從 `netlify.toml.example` 複製（內含 `/api/*` 轉送至 `/.netlify/functions/api/:splat`）。
-4. 在 Netlify Site Settings → Environment variables 設定：
-   - `SUPABASE_DB_URL`
-   - `DEFAULT_ADMIN_PASSWORD`
-   - `SCHOOL_YEAR`（例如 `115`）
-   - （選填）`GEMINI_API_KEY` / `VERTEX_API_KEY` / `OPENAI_API_KEY`
-5. 執行 `npx netlify deploy --prod`（或連結 GitHub 自動部署）。
+## 關卡流程（依序一關一關帶使用者走）
 
-## 3. 驗證部署與建立第一位管理員
-1. 呼叫 `GET <SITE_URL>/api/health`，確認回傳 `{"ok":true,"db":true,...}`。
-2. 呼叫 `POST <SITE_URL>/api/quiz` 建立第一位學年代表帳號（僅在資料庫尚無學年代表時有效）：
+### 第 1 關：選擇部署平台
+詢問使用者：
+> 請問您要將題庫系統架設在哪一個免費平台？
+> 1. **Netlify + Supabase**（推薦：全網頁操作，不熟終端機也能完成）
+> 2. **Cloudflare Workers + Pages + D1**（適合已安裝 Node.js 與 `wrangler`）
+
+---
+
+### 第 2 關：建立資料庫與匯入資料表
+- **若第 1 關選 1（Netlify + Supabase）**：
+  1. 請使用者到 Supabase 建立新專案，開啟左側 **SQL Editor**，將本專案 `schema/supabase-postgres.sql` 全部內容貼入並點 **Run**。
+  2. 請使用者點上方 **Connect** → 複製 **Session / Transaction Pooler** 連線字串（`postgresql://...`）。
+  3. 確認這兩項都完成後再進入第 3 關。
+- **若第 1 關選 2（Cloudflare + D1）**：
+  1. 執行 `npx wrangler d1 create yixuetang-quiz-db`，將 `database_id` 填入 `wrangler.toml`。
+  2. 執行 `npx wrangler d1 execute yixuetang-quiz-db --remote --file=schema/d1-sqlite.sql`。
+
+---
+
+### 第 3 關：設定 AI 蘇格拉底引導金鑰（選配）
+詢問使用者：
+> 請問您要啟用「錯題本蘇格拉底 AI 引導」嗎？請選擇您的金鑰類型：
+> 1. **Google AI Studio**（`AIza...` 開頭 → 對應環境變數 `GEMINI_API_KEY`）
+> 2. **Google Vertex AI Express Mode**（`AQ....` 開頭 → 對應環境變數 `VERTEX_API_KEY`）
+> 3. **OpenAI / OpenCode**（`sk-...` 開頭 → 對應環境變數 `OPENAI_API_KEY` 或 `OPENCODE_API_KEY`）
+> 4. **先不啟用 AI**（題庫、測驗、錯題本、即時評量皆可正常使用，之後隨時可補）
+
+---
+
+### 第 4 關：設定環境變數與部署
+- **方案 1（Netlify）**：
+  引導使用者到 Netlify → Site configuration → Environment variables 填入：
+  - `SUPABASE_DB_URL`（第 2 關複製的連線字串）
+  - `DEFAULT_ADMIN_PASSWORD`（請使用者自訂至少 4 碼管理員密碼）
+  - `SCHOOL_YEAR`（預設 `115`）
+  - 依第 3 關選擇填入對應的 AI 金鑰（若有）
+  - 觸發部署（或執行 `npx netlify deploy --prod`）。
+- **方案 2（Cloudflare）**：
+  引導設定 `wrangler secret put DEFAULT_ADMIN_PASSWORD` 與選配 AI Secret，執行 `npx wrangler deploy` 與 `npx wrangler pages deploy public`，並於 Pages 設定 `API_ORIGIN`。
+
+---
+
+### 第 5 關：自動健檢與建立第一位管理員
+1. 由你呼叫 `GET <SITE_URL>/api/health`，確認回傳 `{"ok":true,"db":true,...}`。
+2. 由你（或引導使用者）呼叫 `POST <SITE_URL>/api/quiz` 建立第一位學年代表帳號：
    ```json
    {
      "fn": "bootstrapAdmin",
-     "args": [{ "username": "admin", "name": "系統管理員", "password": "<你的密碼>" }]
+     "args": [{ "username": "admin", "name": "系統管理員", "password": "<第4關設定的密碼>" }]
    }
    ```
-3. 提醒老師使用 `admin` 登入前端頁面後，即可上傳 `samples/students-sample.csv` 與 `samples/quiz-math-sample.csv` 進行開箱測試。
-
-## 4. 注意事項（給 AI 代理）
-- 絕對不要將真實密碼、`.env`、`wrangler.toml` 內的金鑰或學生個人資料提交到公開 GitHub repo。
-- 若需修改資料庫邏輯，所有 SQL 必須維持 **SQLite + PostgreSQL 相容語法**（避免使用 `INSERT OR REPLACE` 或 `datetime('now')`，改用 `INSERT ... ON CONFLICT DO UPDATE` 與 JS 參數化時間）。
+3. 請使用者打開網站網址，用 `admin` 登入，到「帳號管理」上傳 `samples/students-sample.csv`，再到「匯入題庫」上傳 `samples/quiz-idioms-sample.csv`（20 題成語示範卷）完成開箱測試。
