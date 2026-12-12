@@ -392,7 +392,7 @@
           document.getElementById('teacher-view').classList.remove('hidden');
           if (currentUser.role === '學年代表') {
             document.getElementById('tc-class-picker').classList.remove('hidden');
-            document.getElementById('tc-class-input').value = currentUser.className || '605';
+            document.getElementById('tc-class-input').value = currentUser.className || '501';
           }
           await loadTeacherSummary();
         } else {

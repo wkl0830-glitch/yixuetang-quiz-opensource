@@ -57,7 +57,8 @@ CREATE TABLE IF NOT EXISTS quiz_honor (
   student_name TEXT PRIMARY KEY,
   class_name   TEXT NOT NULL DEFAULT '',
   gold         INTEGER NOT NULL DEFAULT 0,
-  blue         INTEGER NOT NULL DEFAULT 0
+  blue         INTEGER NOT NULL DEFAULT 0,
+  wrong_cleared_rewarded INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS quiz_sessions (
