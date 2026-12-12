@@ -7,9 +7,13 @@ import { stdin as input, stdout as output } from "node:process";
 const rl = readline.createInterface({ input, output });
 
 function runWrangler(args, { inputText, inherit = false } = {}) {
-  const res = spawnSync("npx", ["wrangler", ...args], {
+  const localWrangler = path.resolve("node_modules/wrangler/bin/wrangler.js");
+  const hasLocal = fs.existsSync(localWrangler);
+  const cmd = hasLocal ? process.execPath : "npx";
+  const cmdArgs = hasLocal ? [localWrangler, ...args] : ["wrangler", ...args];
+  const res = spawnSync(cmd, cmdArgs, {
     encoding: "utf8",
-    shell: process.platform === "win32",
+    shell: !hasLocal && process.platform === "win32",
     input: inputText,
     stdio: inherit ? "inherit" : "pipe",
   });
@@ -20,15 +24,22 @@ function runWrangler(args, { inputText, inherit = false } = {}) {
   };
 }
 
-function ensureWranglerLogin() {
+async function ensureWranglerLogin() {
   console.log("\n⏳ 正在檢查 Cloudflare 登入狀態...");
   const check = runWrangler(["whoami"]);
   if (check.ok && !/not authenticated/i.test(check.stdout)) {
     const accountMatch = check.stdout.match(/associated with the email\s+([^\s.]+@[^\s.]+(?:\.[^\s.]+)+)/i);
-    console.log(`✔ 已登入 Cloudflare${accountMatch ? `（${accountMatch[1]}）` : ""}`);
-    return true;
+    const emailLabel = accountMatch ? `（${accountMatch[1]}）` : "";
+    console.log(`✔ 偵測到目前已登入 Cloudflare${emailLabel}`);
+    const choice = await choose("是否要使用此 Cloudflare 帳號繼續安裝？", [
+      `是，使用目前帳號${emailLabel}`,
+      "否，登出並切換另一個 Cloudflare 帳號",
+    ], 1);
+    if (choice === 1) return true;
+    console.log("⏳ 正在登出目前帳號...");
+    runWrangler(["logout"]);
   }
-  console.log("👉 尚未登入 Cloudflare，即將開啟瀏覽器進行授權登入...");
+  console.log("👉 即將開啟瀏覽器進行 Cloudflare 授權登入（請登入您要安裝的帳號）...");
   const login = runWrangler(["login"], { inherit: true });
   return login.ok;
 }
@@ -164,7 +175,7 @@ async function main() {
     console.log("\n【第 5 關】全自動設定 Cloudflare Workers + D1（含靜態網頁託管）");
     const dbName = await ask("Cloudflare D1 資料庫名稱", "yixuetang-quiz-db");
 
-    const loggedIn = ensureWranglerLogin();
+    const loggedIn = await ensureWranglerLogin();
     let dbId = loggedIn ? ensureD1Database(dbName) : "";
     if (!dbId) {
       dbId = await ask("請手動輸入 Cloudflare D1 database_id（可執行 npx wrangler d1 create " + dbName + " 取得）", "請填入你的_D1_DATABASE_ID");
