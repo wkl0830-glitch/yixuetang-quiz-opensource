@@ -6,9 +6,10 @@
   "scripts": {
     "setup": "node scripts/setup.mjs",
     "dev": "wrangler dev",
-    "deploy": "wrangler deploy && wrangler pages deploy public",
+    "deploy": "wrangler deploy",
     "dev:cf": "wrangler dev",
-    "deploy:cf": "wrangler deploy && wrangler pages deploy public",
+    "deploy:cf": "wrangler deploy",
+    "deploy:pages": "wrangler pages deploy public",
     "dev:netlify": "netlify dev",
     "deploy:netlify": "netlify deploy --prod",
     "test": "node scripts/test-adapter.mjs"

@@ -27,12 +27,12 @@
 
 | 項目 | 方案 A：Cloudflare + D1（預設推薦） | 方案 B：Netlify + Supabase（備選） |
 | :--- | :--- | :--- |
-| 前端託管 | Cloudflare Pages | Netlify |
-| 後端執行 | Cloudflare Workers | Netlify Functions |
+| 前端託管 | Cloudflare Workers Static Assets | Netlify |
+| 後端執行 | Cloudflare Workers（前後端同網域合一） | Netlify Functions |
 | 資料庫 | Cloudflare D1 (SQLite) | Supabase (PostgreSQL) |
 | 建表腳本 | `schema/d1-sqlite.sql` | `schema/supabase-postgres.sql` |
 | 開發／部署指令 | `npm run dev` / `npm run deploy` | `npm run dev:netlify` / `npm run deploy:netlify` |
-| 適合對象 | 預設環境、極低延遲、免費額度高 | 習慣網頁後台操作、想直接看資料表 |
+| 適合對象 | 預設環境、`npm run setup` 全自動一鍵部署 | 習慣網頁後台操作、想直接看資料表 |
 
 ---
 

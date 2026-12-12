@@ -1,9 +1,65 @@
 import fs from "node:fs";
 import path from "node:path";
+import { spawnSync } from "node:child_process";
 import readline from "node:readline/promises";
 import { stdin as input, stdout as output } from "node:process";
 
 const rl = readline.createInterface({ input, output });
+
+function runWrangler(args, { inputText, inherit = false } = {}) {
+  const res = spawnSync("npx", ["wrangler", ...args], {
+    encoding: "utf8",
+    shell: process.platform === "win32",
+    input: inputText,
+    stdio: inherit ? "inherit" : "pipe",
+  });
+  return {
+    ok: res.status === 0,
+    stdout: res.stdout || "",
+    stderr: res.stderr || "",
+  };
+}
+
+function ensureWranglerLogin() {
+  console.log("\n⏳ 正在檢查 Cloudflare 登入狀態...");
+  const check = runWrangler(["whoami"]);
+  if (check.ok && !/not authenticated/i.test(check.stdout)) {
+    const accountMatch = check.stdout.match(/associated with the email\s+([^\s.]+@[^\s.]+(?:\.[^\s.]+)+)/i);
+    console.log(`✔ 已登入 Cloudflare${accountMatch ? `（${accountMatch[1]}）` : ""}`);
+    return true;
+  }
+  console.log("👉 尚未登入 Cloudflare，即將開啟瀏覽器進行授權登入...");
+  const login = runWrangler(["login"], { inherit: true });
+  return login.ok;
+}
+
+function ensureD1Database(dbName) {
+  const list = runWrangler(["d1", "list", "--json"]);
+  if (list.ok) {
+    try {
+      const items = JSON.parse(list.stdout);
+      const found = Array.isArray(items) && items.find((d) => d.name === dbName);
+      if (found?.uuid) {
+        console.log(`✔ 找到既有 D1 資料庫「${dbName}」(${found.uuid})`);
+        return found.uuid;
+      }
+    } catch {
+      // ignore JSON parse errors and fall back to create
+    }
+  }
+  console.log(`⏳ 正在建立 D1 資料庫「${dbName}」...`);
+  const created = runWrangler(["d1", "create", dbName]);
+  const combined = `${created.stdout}\n${created.stderr}`;
+  const idMatch =
+    combined.match(/database_id\s*=\s*"([0-9a-f-]+)"/i) ||
+    combined.match(/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i);
+  if (created.ok && idMatch?.[1]) {
+    console.log(`✔ 已建立 D1 資料庫「${dbName}」(${idMatch[1]})`);
+    return idMatch[1];
+  }
+  console.log("⚠️  無法自動建立或解析 D1 database_id：", combined.trim());
+  return "";
+}
 
 async function ask(question, defaultVal = "") {
   const suffix = defaultVal ? ` [${defaultVal}]` : "";
@@ -28,8 +84,8 @@ async function waitEnter(msg) {
   await rl.question(`\n👉 ${msg}（完成後請按 Enter 繼續）`);
 }
 
-async function verifyAndBootstrap(adminPass, exampleUrl) {
-  const siteUrl = (await ask(`請輸入您的網站網址（例如 ${exampleUrl}，若略過請直接按 Enter）`)).replace(/\/+$/, "");
+async function verifyAndBootstrap(adminPass, exampleUrl, detectedUrl = "") {
+  const siteUrl = (await ask(`請輸入您的網站網址（例如 ${exampleUrl}，若略過請直接按 Enter）`, detectedUrl)).replace(/\/+$/, "");
   if (!siteUrl) return;
   try {
     console.log(`⏳ 正在檢查 ${siteUrl}/api/health ...`);
@@ -105,14 +161,25 @@ async function main() {
 
   // 第 5 關：依平台引導建表與部署
   if (platform === 1) {
-    console.log("\n【第 5 關】設定 Cloudflare Workers + Pages + D1");
+    console.log("\n【第 5 關】全自動設定 Cloudflare Workers + D1（含靜態網頁託管）");
     const dbName = await ask("Cloudflare D1 資料庫名稱", "yixuetang-quiz-db");
-    const dbId = await ask("Cloudflare D1 database_id（若尚未建立請先執行 npx wrangler d1 create " + dbName + "）", "請填入你的_D1_DATABASE_ID");
+
+    const loggedIn = ensureWranglerLogin();
+    let dbId = loggedIn ? ensureD1Database(dbName) : "";
+    if (!dbId) {
+      dbId = await ask("請手動輸入 Cloudflare D1 database_id（可執行 npx wrangler d1 create " + dbName + " 取得）", "請填入你的_D1_DATABASE_ID");
+    }
+
     const wranglerToml = [
       `name = "yixuetang-quiz-api"`,
       `main = "src/adapters/cloudflare.js"`,
       `compatibility_date = "2026-09-20"`,
       `workers_dev = true`,
+      ``,
+      `[assets]`,
+      `directory = "./public"`,
+      `binding = "ASSETS"`,
+      `run_worker_first = ["/api/*"]`,
       ``,
       `[[d1_databases]]`,
       `binding = "DB"`,
@@ -136,17 +203,57 @@ async function main() {
     ];
     if (aiEnvName && aiEnvValue) devVarsLines.push(`${aiEnvName}=${aiEnvValue}`);
     fs.writeFileSync(path.resolve(".dev.vars"), devVarsLines.join("\n") + "\n", "utf8");
-    console.log("✔ 已產生本機開發用 .dev.vars（供 npm run dev / wrangler dev 使用）");
+    console.log("✔ 已產生本機開發用 .dev.vars（供 npm run dev 使用）");
 
-    console.log("\n📋 請依序執行以下指令完成建表與部署：");
-    console.log(`   1. npx wrangler d1 execute ${dbName} --remote --file=schema/d1-sqlite.sql`);
-    console.log(`   2. npx wrangler secret put DEFAULT_ADMIN_PASSWORD`);
-    if (aiEnvName) console.log(`   3. npx wrangler secret put ${aiEnvName}`);
-    console.log(`   4. npm run deploy（或 npm run deploy:cf）`);
-    console.log(`   5. 若使用 Cloudflare Pages 同網域代理，請於 Pages 後台設定環境變數 API_ORIGIN 為後端 Worker 網址（或於 public/config.js 填入 apiBase）`);
+    let deployedUrl = "";
+    const autoDeploy = loggedIn && dbId && !dbId.includes("請填入")
+      ? await choose("是否要現在自動執行「遠端建表 + 寫入密碼 Secret + 一鍵部署」？", ["是，全自動完成部署（推薦）", "否，我稍後自行執行指令"], 1)
+      : 2;
 
-    await waitEnter("完成上述指令部署後");
-    await verifyAndBootstrap(adminPass, "https://yixuetang-quiz.pages.dev");
+    if (autoDeploy === 1) {
+      console.log("\n⏳ 1/3 正在遠端 D1 建立資料表...");
+      const execRes = runWrangler(["d1", "execute", dbName, "--remote", "--file=schema/d1-sqlite.sql", "--yes"]);
+      if (execRes.ok) {
+        console.log("✔ 遠端 D1 資料表建立完成");
+      } else {
+        console.log("⚠️  遠端建表失敗，請稍後手動執行：", `npx wrangler d1 execute ${dbName} --remote --file=schema/d1-sqlite.sql`);
+        console.log(execRes.stderr || execRes.stdout);
+      }
+
+      console.log("⏳ 2/3 正在設定 DEFAULT_ADMIN_PASSWORD Secret...");
+      const sec1 = runWrangler(["secret", "put", "DEFAULT_ADMIN_PASSWORD"], { inputText: adminPass });
+      console.log(sec1.ok ? "✔ 已設定 DEFAULT_ADMIN_PASSWORD" : `⚠️  設定失敗：${sec1.stderr || sec1.stdout}`);
+
+      if (aiEnvName && aiEnvValue) {
+        console.log(`⏳ 正在設定 ${aiEnvName} Secret...`);
+        const sec2 = runWrangler(["secret", "put", aiEnvName], { inputText: aiEnvValue });
+        console.log(sec2.ok ? `✔ 已設定 ${aiEnvName}` : `⚠️  設定失敗：${sec2.stderr || sec2.stdout}`);
+      }
+
+      console.log("⏳ 3/3 正在部署到 Cloudflare Workers（前後端合一）...");
+      const dep = runWrangler(["deploy"]);
+      const depOut = `${dep.stdout}\n${dep.stderr}`;
+      const urlMatch = depOut.match(/https:\/\/[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev/i);
+      if (dep.ok && urlMatch?.[0]) {
+        deployedUrl = urlMatch[0];
+        console.log(`✔ 部署成功！網站網址：${deployedUrl}`);
+      } else if (dep.ok) {
+        console.log("✔ 部署成功！\n" + dep.stdout);
+      } else {
+        console.log("⚠️  部署失敗：\n" + depOut);
+      }
+
+      await verifyAndBootstrap(adminPass, "https://yixuetang-quiz-api.xxx.workers.dev", deployedUrl);
+    } else {
+      console.log("\n📋 請依序執行以下指令完成建表與部署：");
+      console.log(`   1. npx wrangler d1 execute ${dbName} --remote --file=schema/d1-sqlite.sql`);
+      console.log(`   2. npx wrangler secret put DEFAULT_ADMIN_PASSWORD`);
+      if (aiEnvName) console.log(`   3. npx wrangler secret put ${aiEnvName}`);
+      console.log(`   4. npm run deploy`);
+
+      await waitEnter("完成上述指令部署後");
+      await verifyAndBootstrap(adminPass, "https://yixuetang-quiz-api.xxx.workers.dev");
+    }
   } else {
     console.log("\n【第 5 關】設定 Supabase 與 Netlify");
     if (!fs.existsSync(path.resolve("netlify.toml")) && fs.existsSync(path.resolve("netlify.toml.example"))) {
