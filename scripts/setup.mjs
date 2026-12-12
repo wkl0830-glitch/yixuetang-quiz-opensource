@@ -205,6 +205,15 @@ async function main() {
   // 第 5 關：依平台引導建表與部署
   if (platform === 1) {
     console.log("\n【第 5 關】全自動設定 Cloudflare Workers + D1（含靜態網頁託管）");
+    console.log("💡 網址命名小提示：最終網址會是 https://<名稱>.<您的Cloudflare子網域>.workers.dev");
+    console.log("   若子網域出現個人帳號（如 xxx-123），部署後可隨時到 Cloudflare 後台 → Workers & Pages → 右側「Subdomain → Change」改成學校英文簡稱（如 rdes）！");
+    let workerName = "";
+    while (!/^[a-z0-9][a-z0-9-]{1,50}$/.test(workerName)) {
+      workerName = await ask("請輸入網站名稱前綴（建議用學校英文簡稱，如 rdes-quiz，僅限小寫英文、數字與 -）", "yixuetang-quiz");
+      if (!/^[a-z0-9][a-z0-9-]{1,50}$/.test(workerName)) {
+        console.log("⚠️  名稱僅限小寫英文、數字與連字號 (-)，請重新輸入。");
+      }
+    }
     const dbName = await ask("Cloudflare D1 資料庫名稱", "yixuetang-quiz-db");
 
     const loggedIn = await ensureWranglerLogin();
@@ -214,7 +223,7 @@ async function main() {
     }
 
     const wranglerToml = [
-      `name = "yixuetang-quiz-api"`,
+      `name = ${JSON.stringify(workerName)}`,
       `main = "src/adapters/cloudflare.js"`,
       `compatibility_date = "2026-09-20"`,
       `workers_dev = true`,

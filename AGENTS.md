@@ -61,7 +61,8 @@
 
 ### 第 4 關：設定環境變數與部署
 - **方案 1（Cloudflare，預設）**：
-  確認 `wrangler.toml` 已包含 `[assets]`（`directory = "./public"`）與 `[vars]`（`SCHOOL_YEAR` 預設 `115`），設定 `npx wrangler secret put DEFAULT_ADMIN_PASSWORD`（與選配 AI Secret）後，執行 `npm run deploy`（即 `npx wrangler deploy`）即可同時部署前端與後端，取得 `https://...workers.dev` 網址（免額外設定 Pages 或 `API_ORIGIN`）。
+  - 提醒使用者可將 `wrangler.toml` 的 `name`（與 Cloudflare 後台 `Workers & Pages` 右側的 `Subdomain`）改成**學校英文簡稱**（如 `rdes` / `rdes-quiz`），避免 `workers.dev` 網址出現個人帳號前綴。
+  - 確認 `wrangler.toml` 已包含 `[assets]`（`directory = "./public"`）與 `[vars]`（`SCHOOL_YEAR` 預設 `115`），設定 `npx wrangler secret put DEFAULT_ADMIN_PASSWORD`（與選配 AI Secret）後，執行 `npm run deploy`（即 `npx wrangler deploy`）即可同時部署前端與後端，取得 `https://...workers.dev` 網址（免額外設定 Pages 或 `API_ORIGIN`）。
 - **方案 2（Netlify）**：
   引導使用者到 Netlify → Site configuration → Environment variables 填入：
   - `SUPABASE_DB_URL`（第 2 關複製的連線字串）
