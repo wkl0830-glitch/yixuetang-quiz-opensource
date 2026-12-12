@@ -11,15 +11,15 @@
 
 ---
 
-## 快速開始（推薦：交給 AI 代理幫你架設）
+## 快速開始（免開終端機，雙擊一鍵安裝）
 
-1. Fork 或下載本專案，交給你的 AI 代理（ChatGPT / Claude / OpenCode / Antigravity）。
-2. 跟 AI 說：**「請依照這個專案的 `AGENTS.md` 幫我架設並部署。」**
-3. 或者自行執行互動式初始化精靈：
-   ```bash
-   npm install
-   npm run setup
-   ```
+1. 先確認電腦已安裝 [Node.js（LTS 版）](https://nodejs.org/)，並準備一個免費的 [Cloudflare 帳號](https://dash.cloudflare.com/)。
+2. 點右上角綠色 **Code → Download ZIP** 下載並解壓縮（或 `git clone`）。
+3. **Windows 老師**：直接滑鼠雙擊資料夾內的 **`安裝益學堂.bat`**（完全不用開 PowerShell）。
+   **Mac 老師**：雙擊 **`安裝益學堂.command`**（若無法開啟，請在終端機執行 `chmod +x 安裝益學堂.command` 後再雙擊）。
+4. 跟著中文選單按 Enter、在瀏覽器點「Allow」登入 Cloudflare，精靈就會自動建資料庫、建表並部署完成！
+
+> 進階使用者也可直接交給 AI 代理（跟 AI 說：**「請依照這個專案的 `AGENTS.md` 幫我架設並部署。」**），或在終端機執行 `npm install && npm run setup`。
 
 ---
 
