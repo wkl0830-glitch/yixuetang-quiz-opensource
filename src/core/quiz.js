@@ -56,12 +56,14 @@ function mergeDetailOptions(answersJson, questionsJson) {
 
 const splitGroups = (s) => String(s || '').split(/[,，]/).map((g) => g.trim()).filter(Boolean);
 
-// 年級由班級首碼推導：505 → 五年級、60x → 六年級
+const GRADE_LABELS = ['一年級', '二年級', '三年級', '四年級', '五年級', '六年級', '七年級', '八年級', '九年級'];
+const GRADE_CN_CHARS = ['一', '二', '三', '四', '五', '六', '七', '八', '九'];
+
+// 年級由班級首碼推導：101 → 一年級、505 → 五年級、601 → 六年級、701 → 七年級
 function gradeOf(className) {
   const c = String(className || '').trim();
-  if (/^5/.test(c)) return '五年級';
-  if (/^6/.test(c)) return '六年級';
-  return '';
+  const m = c.match(/^([1-9])/);
+  return m ? GRADE_LABELS[Number(m[1]) - 1] : '';
 }
 
 // 全部科目時的顯示順序；閱讀測驗歸在國語，排在國語卷之後
@@ -72,11 +74,15 @@ function subjectRankOf(quiz) {
   return i < 0 ? SUBJECT_ORDER.length : i;
 }
 
-// 新試卷若沒指定年級，用卷名推測（五上/五年級 → 五年級，六上/六年級 → 六年級）
+// 新試卷若沒指定年級，用卷名推測（如 一上/一下/一年級 → 一年級、五上/五下/五年級 → 五年級）
 function inferGrade(name) {
   const n = String(name || '');
-  if (/五上|五年級/.test(n)) return '五年級';
-  if (/六上|六年級/.test(n)) return '六年級';
+  for (let i = 0; i < GRADE_CN_CHARS.length; i++) {
+    const ch = GRADE_CN_CHARS[i];
+    if (new RegExp(`${ch}[上下]|${ch}年級`).test(n)) {
+      return GRADE_LABELS[i];
+    }
+  }
   return '';
 }
 
