@@ -8,8 +8,22 @@
 ## 互動規則（AI 代理必讀）
 1. 每次回覆**只處理當前關卡**，並用 `[1] [2] [3]` 條列明確選項讓使用者直接選號回覆。
 2. 遇到需要使用者到網頁後台操作（如 Supabase SQL Editor、Netlify 環境變數）時，明確告訴他「點哪裡 → 貼什麼 → 完成後請回覆 `ok`」。
-3. 絕不把真實密碼、金鑰、`.env`、`wrangler.toml` 提交到公開 GitHub。
+3. 絕不把真實密碼、金鑰、`.env`、`wrangler.toml`、`.dev.vars` 提交到公開 GitHub。
 4. 未來若修改資料庫查詢，必須維持 SQLite + PostgreSQL 相容語法（不可用 `INSERT OR REPLACE`、`datetime('now')`、`rowid`；`ON CONFLICT DO UPDATE` 需加表名如 `quiz_wrong_book.wrong_count`）。
+5. **Windows 環境防呆**：若在 PowerShell 遇到 `npm.ps1` 被封鎖，改用 `npm.cmd` 或直接以 `node node_modules/wrangler/bin/wrangler.js` 執行；呼叫 `bootstrapAdmin` 等含中文字串的 API 時，請用 Node `fetch`（UTF-8），勿直接用 PowerShell 5.1 `Invoke-RestMethod` 傳中文以免亂碼（`?????`）。
+6. **Cloudflare 帳號核對**：執行 `wrangler whoami` 後，務必向使用者報出目前登入的 Email 並確認是否正確（若需切換帳號先執行 `wrangler logout`）。
+7. **新帳號 SSL 延遲**：全新 Cloudflare 帳號首次部署 `*.workers.dev` 時，SSL 憑證可能需要數分鐘簽發；若 `/api/health` 暫時出現 SSL 錯誤，先請使用者確認已點擊 Cloudflare Email 驗證信並稍候重試。
+
+---
+
+## 專案架構速覽（開發與維護參考）
+- `public/`：純靜態前端（`index.html`、`classroom.html`、`wrong-book.html`、`ai-tutor.js`、`config.js`），直接呼叫同網域 `/api/quiz`。
+- `src/core/router.js`：API 路由（`/api/health`、`/api/quiz`）與 CORS 處理。
+- `src/core/quiz.js`：題庫、測驗、錯題本、帳號與學年升級核心邏輯。
+- `src/core/db-adapter.js`：D1 (SQLite) 與 Supabase (PostgreSQL) 共用資料庫轉接層。
+- `src/core/ai-gateway.js`：蘇格拉底 AI 閘道（預算熔斷、限流、多模型路由）。
+- `src/adapters/cloudflare.js`：Cloudflare Worker 進入點（含 `[assets]` 靜態託管與 D1 綁定）。
+- `scripts/setup.mjs`：互動式一鍵安裝精靈（Windows 可直接雙擊 `安裝益學堂.bat`）。
 
 ---
 
