@@ -8,3 +8,8 @@ workers_dev = true
 binding = "DB"
 database_name = "yixuetang-quiz-db"
 database_id = "請填入你的_D1_DATABASE_ID"
+
+[vars]
+SCHOOL_YEAR = "115"
+ALLOWED_ORIGINS = "*"
+DAILY_BUDGET_USD = "1.5"

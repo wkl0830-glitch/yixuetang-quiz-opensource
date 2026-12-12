@@ -28,6 +28,32 @@ async function waitEnter(msg) {
   await rl.question(`\n👉 ${msg}（完成後請按 Enter 繼續）`);
 }
 
+async function verifyAndBootstrap(adminPass, exampleUrl) {
+  const siteUrl = (await ask(`請輸入您的網站網址（例如 ${exampleUrl}，若略過請直接按 Enter）`)).replace(/\/+$/, "");
+  if (!siteUrl) return;
+  try {
+    console.log(`⏳ 正在檢查 ${siteUrl}/api/health ...`);
+    const h = await fetch(`${siteUrl}/api/health`);
+    const hj = await h.json();
+    console.log("✔ 健康檢查結果：", hj);
+
+    const doBoot = await choose("是否要現在自動建立第一位管理員帳號 (admin)？", ["是，立即建立", "否，稍後自行建立"], 1);
+    if (doBoot === 1) {
+      const b = await fetch(`${siteUrl}/api/quiz`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          fn: "bootstrapAdmin",
+          args: [{ username: "admin", name: "系統管理員", password: adminPass }],
+        }),
+      });
+      console.log("✔ bootstrapAdmin 回應：", await b.json());
+    }
+  } catch (e) {
+    console.log("⚠️  自動檢查失敗（請確認網站已部署完成）：", e.message);
+  }
+}
+
 async function main() {
   console.log("\n==========================================");
   console.log("   益學堂開源題庫系統 — 逐步引導安裝精靈   ");
@@ -35,8 +61,8 @@ async function main() {
 
   // 第 1 關：部署平台
   const platform = await choose("【第 1 關】請問您要部署到哪一個免費雲端平台？", [
-    "Netlify + Supabase（推薦：全網頁後台管理、免指令建表）",
-    "Cloudflare Workers + Pages + D1（適合習慣 wrangler CLI）",
+    "Cloudflare Workers + Pages + D1（預設推薦：極低延遲、免費額度高）",
+    "Netlify + Supabase（全網頁後台管理、免指令建表）",
   ], 1);
 
   // 第 2 關：學校與學年度設定
@@ -79,6 +105,49 @@ async function main() {
 
   // 第 5 關：依平台引導建表與部署
   if (platform === 1) {
+    console.log("\n【第 5 關】設定 Cloudflare Workers + Pages + D1");
+    const dbName = await ask("Cloudflare D1 資料庫名稱", "yixuetang-quiz-db");
+    const dbId = await ask("Cloudflare D1 database_id（若尚未建立請先執行 npx wrangler d1 create " + dbName + "）", "請填入你的_D1_DATABASE_ID");
+    const wranglerToml = [
+      `name = "yixuetang-quiz-api"`,
+      `main = "src/adapters/cloudflare.js"`,
+      `compatibility_date = "2026-09-20"`,
+      `workers_dev = true`,
+      ``,
+      `[[d1_databases]]`,
+      `binding = "DB"`,
+      `database_name = ${JSON.stringify(dbName)}`,
+      `database_id = ${JSON.stringify(dbId)}`,
+      ``,
+      `[vars]`,
+      `SCHOOL_YEAR = ${JSON.stringify(schoolYear)}`,
+      `ALLOWED_ORIGINS = "*"`,
+      `DAILY_BUDGET_USD = "1.5"`,
+      ``,
+    ].join("\n");
+    fs.writeFileSync(path.resolve("wrangler.toml"), wranglerToml, "utf8");
+    console.log("✔ 已產生 wrangler.toml");
+
+    const devVarsLines = [
+      `SCHOOL_YEAR=${schoolYear}`,
+      `DEFAULT_ADMIN_PASSWORD=${adminPass}`,
+      `ALLOWED_ORIGINS=*`,
+      `DAILY_BUDGET_USD=1.5`,
+    ];
+    if (aiEnvName && aiEnvValue) devVarsLines.push(`${aiEnvName}=${aiEnvValue}`);
+    fs.writeFileSync(path.resolve(".dev.vars"), devVarsLines.join("\n") + "\n", "utf8");
+    console.log("✔ 已產生本機開發用 .dev.vars（供 npm run dev / wrangler dev 使用）");
+
+    console.log("\n📋 請依序執行以下指令完成建表與部署：");
+    console.log(`   1. npx wrangler d1 execute ${dbName} --remote --file=schema/d1-sqlite.sql`);
+    console.log(`   2. npx wrangler secret put DEFAULT_ADMIN_PASSWORD`);
+    if (aiEnvName) console.log(`   3. npx wrangler secret put ${aiEnvName}`);
+    console.log(`   4. npm run deploy（或 npm run deploy:cf）`);
+    console.log(`   5. 若使用 Cloudflare Pages 同網域代理，請於 Pages 後台設定環境變數 API_ORIGIN 為後端 Worker 網址（或於 public/config.js 填入 apiBase）`);
+
+    await waitEnter("完成上述指令部署後");
+    await verifyAndBootstrap(adminPass, "https://yixuetang-quiz.pages.dev");
+  } else {
     console.log("\n【第 5 關】設定 Supabase 與 Netlify");
     if (!fs.existsSync(path.resolve("netlify.toml")) && fs.existsSync(path.resolve("netlify.toml.example"))) {
       fs.copyFileSync(path.resolve("netlify.toml.example"), path.resolve("netlify.toml"));
@@ -112,55 +181,7 @@ async function main() {
     if (aiEnvName && aiEnvValue) console.log(`   - ${aiEnvName} = ${aiEnvValue}`);
 
     await waitEnter("完成 Netlify 環境變數設定與部署（或執行 npm run deploy:netlify）後");
-
-    const siteUrl = (await ask("請輸入您的 Netlify 網站網址（例如 https://xxx.netlify.app，若略過請直接按 Enter）")).replace(/\/+$/, "");
-    if (siteUrl) {
-      try {
-        console.log(`⏳ 正在檢查 ${siteUrl}/api/health ...`);
-        const h = await fetch(`${siteUrl}/api/health`);
-        const hj = await h.json();
-        console.log("✔ 健康檢查結果：", hj);
-
-        const doBoot = await choose("是否要現在自動建立第一位管理員帳號 (admin)？", ["是，立即建立", "否，稍後自行建立"], 1);
-        if (doBoot === 1) {
-          const b = await fetch(`${siteUrl}/api/quiz`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              fn: "bootstrapAdmin",
-              args: [{ username: "admin", name: "系統管理員", password: adminPass }],
-            }),
-          });
-          console.log("✔ bootstrapAdmin 回應：", await b.json());
-        }
-      } catch (e) {
-        console.log("⚠️  自動檢查失敗（請確認網站已部署完成）：", e.message);
-      }
-    }
-  } else {
-    console.log("\n【第 5 關】設定 Cloudflare Workers + Pages + D1");
-    const dbName = await ask("Cloudflare D1 資料庫名稱", "yixuetang-quiz-db");
-    const dbId = await ask("Cloudflare D1 database_id（若尚未建立請先執行 npx wrangler d1 create " + dbName + "）", "請填入你的_D1_DATABASE_ID");
-    const wranglerToml = [
-      `name = "yixuetang-quiz-api"`,
-      `main = "src/adapters/cloudflare.js"`,
-      `compatibility_date = "2026-09-20"`,
-      `workers_dev = true`,
-      ``,
-      `[[d1_databases]]`,
-      `binding = "DB"`,
-      `database_name = ${JSON.stringify(dbName)}`,
-      `database_id = ${JSON.stringify(dbId)}`,
-      ``,
-    ].join("\n");
-    fs.writeFileSync(path.resolve("wrangler.toml"), wranglerToml, "utf8");
-    console.log("✔ 已產生 wrangler.toml");
-
-    console.log("\n📋 請依序執行以下指令完成部署：");
-    console.log(`   1. npx wrangler d1 execute ${dbName} --remote --file=schema/d1-sqlite.sql`);
-    console.log(`   2. npx wrangler secret put DEFAULT_ADMIN_PASSWORD`);
-    if (aiEnvName) console.log(`   3. npx wrangler secret put ${aiEnvName}`);
-    console.log(`   4. npm run deploy:cf`);
+    await verifyAndBootstrap(adminPass, "https://xxx.netlify.app");
   }
 
   console.log("\n🎉 設定精靈完成！登入 admin 後即可上傳 samples/students-sample.csv 與 samples/quiz-idioms-sample.csv 開始使用。\n");

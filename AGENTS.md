@@ -18,19 +18,19 @@
 ### 第 1 關：選擇部署平台
 詢問使用者：
 > 請問您要將題庫系統架設在哪一個免費平台？
-> 1. **Netlify + Supabase**（推薦：全網頁操作，不熟終端機也能完成）
-> 2. **Cloudflare Workers + Pages + D1**（適合已安裝 Node.js 與 `wrangler`）
+> 1. **Cloudflare Workers + Pages + D1**（預設推薦：極低延遲、免費額度高，適合已安裝 Node.js 與 `wrangler`）
+> 2. **Netlify + Supabase**（備選：全網頁操作，不熟終端機也能完成）
 
 ---
 
 ### 第 2 關：建立資料庫與匯入資料表
-- **若第 1 關選 1（Netlify + Supabase）**：
+- **若第 1 關選 1（Cloudflare + D1，預設）**：
+  1. 執行 `npx wrangler d1 create yixuetang-quiz-db`，將 `database_id` 填入 `wrangler.toml`（可由 `wrangler.toml.example` 複製或執行 `npm run setup` 自動產生）。
+  2. 執行 `npx wrangler d1 execute yixuetang-quiz-db --remote --file=schema/d1-sqlite.sql`。
+- **若第 1 關選 2（Netlify + Supabase）**：
   1. 請使用者到 Supabase 建立新專案，開啟左側 **SQL Editor**，將本專案 `schema/supabase-postgres.sql` 全部內容貼入並點 **Run**。
   2. 請使用者點上方 **Connect** → 複製 **Session / Transaction Pooler** 連線字串（`postgresql://...`）。
   3. 確認這兩項都完成後再進入第 3 關。
-- **若第 1 關選 2（Cloudflare + D1）**：
-  1. 執行 `npx wrangler d1 create yixuetang-quiz-db`，將 `database_id` 填入 `wrangler.toml`。
-  2. 執行 `npx wrangler d1 execute yixuetang-quiz-db --remote --file=schema/d1-sqlite.sql`。
 
 ---
 
@@ -45,15 +45,15 @@
 ---
 
 ### 第 4 關：設定環境變數與部署
-- **方案 1（Netlify）**：
+- **方案 1（Cloudflare，預設）**：
+  確認 `wrangler.toml` 的 `[vars]` 已設定 `SCHOOL_YEAR`（預設 `115`），引導設定 `npx wrangler secret put DEFAULT_ADMIN_PASSWORD` 與選配 AI Secret，執行 `npm run deploy`（即 `npx wrangler deploy && npx wrangler pages deploy public`），並於 Pages 設定 `API_ORIGIN`（或於 `public/config.js` 設定 `apiBase`）。
+- **方案 2（Netlify）**：
   引導使用者到 Netlify → Site configuration → Environment variables 填入：
   - `SUPABASE_DB_URL`（第 2 關複製的連線字串）
   - `DEFAULT_ADMIN_PASSWORD`（請使用者自訂至少 4 碼管理員密碼）
   - `SCHOOL_YEAR`（預設 `115`）
   - 依第 3 關選擇填入對應的 AI 金鑰（若有）
-  - 觸發部署（或執行 `npx netlify deploy --prod`）。
-- **方案 2（Cloudflare）**：
-  引導設定 `wrangler secret put DEFAULT_ADMIN_PASSWORD` 與選配 AI Secret，執行 `npx wrangler deploy` 與 `npx wrangler pages deploy public`，並於 Pages 設定 `API_ORIGIN`。
+  - 觸發部署（或執行 `npm run deploy:netlify`）。
 
 ---
 
