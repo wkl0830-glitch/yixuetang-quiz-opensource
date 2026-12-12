@@ -95,15 +95,43 @@ async function waitEnter(msg) {
   await rl.question(`\n👉 ${msg}（完成後請按 Enter 繼續）`);
 }
 
+function openBrowser(url) {
+  if (!url) return;
+  if (process.platform === "win32") {
+    spawnSync("cmd", ["/c", "start", "", url], { stdio: "ignore" });
+  } else if (process.platform === "darwin") {
+    spawnSync("open", [url], { stdio: "ignore" });
+  } else {
+    spawnSync("xdg-open", [url], { stdio: "ignore" });
+  }
+}
+
 async function verifyAndBootstrap(adminPass, exampleUrl, detectedUrl = "") {
   const siteUrl = (await ask(`請輸入您的網站網址（例如 ${exampleUrl}，若略過請直接按 Enter）`, detectedUrl)).replace(/\/+$/, "");
-  if (!siteUrl) return;
-  try {
-    console.log(`⏳ 正在檢查 ${siteUrl}/api/health ...`);
-    const h = await fetch(`${siteUrl}/api/health`);
-    const hj = await h.json();
-    console.log("✔ 健康檢查結果：", hj);
+  if (!siteUrl) return { siteUrl: "", bootstrapped: false };
 
+  let healthJson = null;
+  const maxAttempts = 6;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      console.log(`⏳ 正在檢查 ${siteUrl}/api/health（第 ${attempt}/${maxAttempts} 次）...`);
+      const h = await fetch(`${siteUrl}/api/health`);
+      healthJson = await h.json();
+      console.log("✔ 健康檢查結果：", healthJson);
+      break;
+    } catch (e) {
+      if (attempt < maxAttempts) {
+        console.log("⏳ 新帳號的 HTTPS (SSL) 憑證可能仍在簽發中，8 秒後自動重試...");
+        await new Promise((r) => setTimeout(r, 8000));
+      } else {
+        console.log("⚠️  自動檢查尚未通過（若為剛註冊的 Cloudflare 新帳號，請先確認信箱已點擊驗證信，並稍候幾分鐘再開啟網址）：", e.message);
+        return { siteUrl, bootstrapped: false };
+      }
+    }
+  }
+
+  let bootstrapped = false;
+  try {
     const doBoot = await choose("是否要現在自動建立第一位管理員帳號 (admin)？", ["是，立即建立", "否，稍後自行建立"], 1);
     if (doBoot === 1) {
       const b = await fetch(`${siteUrl}/api/quiz`, {
@@ -114,11 +142,14 @@ async function verifyAndBootstrap(adminPass, exampleUrl, detectedUrl = "") {
           args: [{ username: "admin", name: "系統管理員", password: adminPass }],
         }),
       });
-      console.log("✔ bootstrapAdmin 回應：", await b.json());
+      const bj = await b.json();
+      console.log("✔ bootstrapAdmin 回應：", bj);
+      bootstrapped = Boolean(bj?.ok);
     }
   } catch (e) {
-    console.log("⚠️  自動檢查失敗（請確認網站已部署完成）：", e.message);
+    console.log("⚠️  建立管理員帳號失敗：", e.message);
   }
+  return { siteUrl, bootstrapped };
 }
 
 async function main() {
@@ -170,6 +201,7 @@ async function main() {
     aiEnvValue = await ask("請貼上 OpenAI / OpenCode 金鑰");
   }
 
+  let verifyResult = { siteUrl: "", bootstrapped: false };
   // 第 5 關：依平台引導建表與部署
   if (platform === 1) {
     console.log("\n【第 5 關】全自動設定 Cloudflare Workers + D1（含靜態網頁託管）");
@@ -254,7 +286,7 @@ async function main() {
         console.log("⚠️  部署失敗：\n" + depOut);
       }
 
-      await verifyAndBootstrap(adminPass, "https://yixuetang-quiz-api.xxx.workers.dev", deployedUrl);
+      verifyResult = await verifyAndBootstrap(adminPass, "https://yixuetang-quiz-api.xxx.workers.dev", deployedUrl);
     } else {
       console.log("\n📋 請依序執行以下指令完成建表與部署：");
       console.log(`   1. npx wrangler d1 execute ${dbName} --remote --file=schema/d1-sqlite.sql`);
@@ -263,7 +295,7 @@ async function main() {
       console.log(`   4. npm run deploy`);
 
       await waitEnter("完成上述指令部署後");
-      await verifyAndBootstrap(adminPass, "https://yixuetang-quiz-api.xxx.workers.dev");
+      verifyResult = await verifyAndBootstrap(adminPass, "https://yixuetang-quiz-api.xxx.workers.dev");
     }
   } else {
     console.log("\n【第 5 關】設定 Supabase 與 Netlify");
@@ -299,10 +331,24 @@ async function main() {
     if (aiEnvName && aiEnvValue) console.log(`   - ${aiEnvName} = ${aiEnvValue}`);
 
     await waitEnter("完成 Netlify 環境變數設定與部署（或執行 npm run deploy:netlify）後");
-    await verifyAndBootstrap(adminPass, "https://xxx.netlify.app");
+    verifyResult = await verifyAndBootstrap(adminPass, "https://xxx.netlify.app");
   }
 
-  console.log("\n🎉 設定精靈完成！登入 admin 後即可上傳 samples/students-sample.csv 與 samples/quiz-idioms-sample.csv 開始使用。\n");
+  console.log("\n==========================================");
+  console.log("🎉 設定精靈完成！您的開箱資訊如下：");
+  if (verifyResult.siteUrl) console.log(`   🌐 網站網址：${verifyResult.siteUrl}`);
+  console.log(`   👤 管理員帳號：admin`);
+  console.log(`   🔑 管理員密碼：${adminPass}`);
+  if (verifyResult.siteUrl && !verifyResult.bootstrapped) {
+    console.log("   ⚠️  提醒：尚未完成自動建立 admin，請待網址可開啟後再補執行 bootstrapAdmin。");
+  }
+  console.log("   📂 登入後可匯入 samples/students-sample.csv 與 samples/quiz-idioms-sample.csv");
+  console.log("==========================================\n");
+
+  if (verifyResult.siteUrl) {
+    const openNow = await choose("是否要現在用瀏覽器開啟題庫網站？", ["是，立即開啟", "否，稍後自行開啟"], 1);
+    if (openNow === 1) openBrowser(verifyResult.siteUrl);
+  }
   rl.close();
 }
 
